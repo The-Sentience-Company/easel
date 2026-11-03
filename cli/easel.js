@@ -16,6 +16,7 @@ import { optOutPath, telemetryOff } from '../daemon/telemetry.js'
 const findingsToFix = (d) => Boolean(d.reader?.length || d.audit?.findings?.length)
 const amendHint = (key) =>
   `the round is already published with these on it — fix the source and \`easel publish ${key} --amend\` to correct it in place rather than adding a round`
+import { setPaneBoard, clearPaneBoard } from './tmux-title.js'
 
 const BASE = process.env.EASEL_URL || 'http://127.0.0.1:4400'
 
@@ -167,6 +168,7 @@ const commands = {
       body.file = resolve(positionals[0])
     }
     const data = await call('POST', '/api/open', body)
+    setPaneBoard(data.url)
     output(data, values.json, (d) => `${d.created ? 'opened' : 'already open'}: ${d.url}`)
     if (!values.json) {
       if (values.template && TEMPLATE_RULES[values.template]) {
@@ -317,6 +319,7 @@ const commands = {
     })
     const key = positionals[0] || fail(USAGE)
     const data = await call('POST', `/api/b/${key}/end`, { reopen: Boolean(values.reopen) })
+    if (!values.reopen) clearPaneBoard(key)
     output(data, values.json, (d) => d.status)
   },
 
