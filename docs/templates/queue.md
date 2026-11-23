@@ -60,7 +60,7 @@ Three more shapes throw on an open entry, because a printed warning was not enou
 
 ## Rendering rules
 
-- Open entries render before answered ones, each an accented card with a vote widget (`data-widget-id` = entry id). Answered entries render muted, badge only, no widget, inside a collapsed `sd-collapse` details block.
+- Open entries render before answered ones, each an accented card with a vote widget (`data-widget-id` = entry id) and, under its options, a box where the reader types an answer of their own. Answered entries render muted, badge only, no widget, inside a collapsed `sd-collapse` details block.
 - `read_first` renders as "Read first: <title> by <agent>" above the question. `title` renders as the card title; `question` renders inline markdown (links, code, bold, italic) on one line, never block elements; `body` renders as markdown under the question, folding into an `sd-collapse` when longer than ~400 characters.
 - Each option renders as a card: its `label`, a Recommended chip on the recommended one, and its `basis` in a muted line under the label. **The consequence goes in `basis`, never in the label** — a label is also the value routed back to the pane, so a sentence-long label makes the recorded answer a paragraph. Options listed in the `question` or `body` as `(a) … (b) …` with the default approve/reject/discuss buttons underneath cannot be answered with a click; make them the options.
 - Each open entry carries `<time data-live-age datetime="...">` — the chrome recomputes "waiting 2h" from `filed_at` every 30s, so a long-open tab never shows a stale age.
@@ -71,4 +71,4 @@ Each open-PR row renders a **Mark merged** button (widget id `pr-<number>`, sing
 
 ## Answer flow
 
-Votes ride the standard widget protocol: a click queues a draft, Send delivers it, and `easel await <key> --agent <id>` returns it with `widgetId` = the entry id. The listener routes the answer to the pane that asked, flips the entry's `status` to `answered` in the data file, and republishes.
+Votes ride the standard widget protocol: a click queues a draft, Send delivers it, and `easel await <key> --agent <id>` returns it with `widgetId` = the entry id. A typed answer rides the same draft (Enter or "Use my answer" queues it, and Send takes one still in the box): `value` is the reader's text exactly as typed, not an option value. The listener routes the answer to the pane that asked, flips the entry's `status` to `answered` in the data file, and republishes.

@@ -417,6 +417,15 @@ describe('review', () => {
     assert.throws(() => review.render({ title: 'empty' }), TemplateError)
   })
 
+  test('a board of four or more asks is a queue and refuses an opening paragraph', () => {
+    const d = (id) => framed({ id, question: 'q', options: ['a', 'b'] })
+    const sections = [{ heading: 'h', body: 'b', decisions: [d('s1'), d('s2')] }]
+    const board = { title: 't', about: 'the work', sections, decisions: [d('t1')], votes: [{ id: 'v1', question: 'q' }] }
+    assert.throws(() => review.render(board), (err) => err instanceof TemplateError && /asks 4 questions/.test(err.message))
+    assert.doesNotThrow(() => review.render({ ...board, about: undefined }))
+    assert.doesNotThrow(() => review.render({ ...board, votes: [] }), 'three asks keep their about')
+  })
+
   describe('decision frame', () => {
     const board = (d) => ({ title: 't', about: 'the work', sections: [{ heading: 'h', body: 'b', decisions: [d] }] })
 
@@ -1078,6 +1087,12 @@ describe('queue', () => {
     const ids = [...html.matchAll(/data-widget-id="([^"]+)"/g)].map((m) => m[1])
     assert.deepEqual(ids, ['design-note-extraction-table', 'merge-order-4801', 'pr-4799', 'pr-4801'])
     assert.ok(html.includes('needs your review'), 'answered entry text must still render')
+  })
+
+  test('open entry widgets take a typed answer; Mark merged buttons do not', async () => {
+    const html = queue.render(await base())
+    const custom = [...html.matchAll(/data-widget-id="([^"]+)" data-widget-custom/g)].map((m) => m[1])
+    assert.deepEqual(custom, ['design-note-extraction-table', 'merge-order-4801'])
   })
 
   test('answered entries sit inside a collapsed details block', async () => {

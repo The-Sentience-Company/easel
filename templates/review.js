@@ -16,6 +16,7 @@ const renderBadges = (badges, path) => requireArray(badges ?? [], path)
 /** More than three boxes, or any box with a table, a fence or a long body, stack
     in one column: side by side they clip tables and wrap paragraphs word by word. */
 const DENSE_WORDS = 90
+const QUEUE_ASKS = 3
 const isDense = (body) => /\n\s*\|/.test(body) || /```/.test(body) || body.split(/\s+/).filter(Boolean).length > DENSE_WORDS
 const gridClass = (bodies) => (bodies.length > 3 || bodies.some(isDense)) ? 'sd-grid sd-grid-stack' : 'sd-grid'
 
@@ -107,6 +108,13 @@ export function render(data, { legacy = false } = {}) {
 
   if (sections.length === 0 && decisions.length === 0 && votes.length === 0) {
     fail('review: needs at least one of sections, decisions, or votes')
+  }
+  // A board of many asks is a decision queue: each ask carries its own context,
+  // and an opening paragraph there became a status recap nobody needed.
+  const asks = decisions.length + votes.length +
+    sections.reduce((n, s) => n + (Array.isArray(s?.decisions) ? s.decisions.length : 0) + (Array.isArray(s?.votes) ? s.votes.length : 0), 0)
+  if (data.about && asks > QUEUE_ASKS) {
+    fail(`review.about: this board asks ${asks} questions, which makes it a decision queue, and a queue opens on its first question, not a paragraph — drop about; the first line of summary says what the board is, and each decision's detail carries its own context`)
   }
   if (metrics.length && sections.length === 0) {
     fail('review: metrics frame the sections below them — a board of only metrics has nothing to frame')

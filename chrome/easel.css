@@ -1302,6 +1302,40 @@ details.sd-collapse[open] > summary::before { transform: rotate(90deg); }
   border-color: transparent;
 }
 
+/* The typed-answer box under a widget's options; the accent edge marks it as the queued answer. */
+.sf-widget-custom { display: flex; gap: 8px; align-items: stretch; margin-top: 8px; min-width: 0; }
+.sf-widget-custom textarea {
+  flex: 1 1 auto;
+  min-width: 0;
+  font: inherit;
+  font-family: var(--font-sans);
+  font-size: 0.88rem;
+  resize: vertical;
+  min-height: 2.25rem;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--color-base-100);
+  color: var(--color-base-content);
+}
+.sf-widget-custom textarea:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 1px; }
+.sf-widget-custom.sf-chosen textarea { border-color: var(--color-primary); box-shadow: inset 3px 0 0 var(--color-primary); }
+.sf-widget-custom-queue {
+  flex: none;
+  font: inherit;
+  font-family: var(--font-sans);
+  font-size: 0.88rem;
+  font-weight: 600;
+  padding: 0 14px;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--color-base-100);
+  color: var(--color-base-content);
+}
+.sf-widget-custom-queue:hover:not([disabled]) { border-color: var(--color-primary); }
+.sf-widget-custom [disabled] { opacity: 0.6; cursor: not-allowed; }
+
 /* ------------------------------------------------------- content markers -- */
 
 body.sf-annotating #sf-content [data-sid] { cursor: default; }
@@ -2450,7 +2484,7 @@ button.sf-end-session.sf-armed { border-color: var(--color-error); color: var(--
 }
 
 @media print {
-  .sf-wb-open, .sf-diagram-look, .sf-wrap-toggle, .sf-wb-overlay { display: none; }
+  .sf-wb-open, .sf-diagram-look, .sf-wrap-toggle, .sf-widget-custom, .sf-wb-overlay { display: none; }
 }
 
 /* print ----------------------------------------------------------------- */

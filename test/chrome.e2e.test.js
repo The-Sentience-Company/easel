@@ -603,3 +603,57 @@ describe('annotating inside a widget', () => {
     await pg.close()
   })
 })
+
+/* A typed answer is the same widget draft a pick makes, with the text as typed. */
+describe('typed answer on a widget', () => {
+  const PAGE = (name) => page(`${name}.html`, '<h1>custom answer</h1><div data-widget="decision" data-widget-id="q1" data-widget-custom><div class="sd-widget-options"><button type="button" data-option="approve">approve</button></div></div>')
+  const feedback = async (key, pg) => {
+    const clientId = await pg.evaluate(() => localStorage.getItem('sf-client-id'))
+    return (await api('GET', `/api/b/${key}/state?clientId=${clientId}`)).data.feedback.filter((i) => i.kind === 'widget')
+  }
+
+  test('Enter queues the text exactly as typed, replacing a pick', async () => {
+    const key = await open(PAGE('widget-custom-enter'), 'custom answer enter')
+    const pg = await browser.newPage()
+    await pg.goto(`${BASE}/b/${key}`, { waitUntil: 'networkidle0' })
+    await pg.click('#sf-content [data-option]')
+    await pg.click('#sf-content .sf-widget-custom textarea')
+    assert.equal(await pg.evaluate("!!document.querySelector('.sf-popover')"), false, 'the answer box must not annotate')
+    await pg.keyboard.type('  neither: ship it Friday ')
+    await pg.keyboard.press('Enter')
+    await pg.waitForFunction("document.querySelector('.sf-widget-custom.sf-chosen')")
+    const items = await feedback(key, pg)
+    assert.equal(items.length, 1)
+    assert.equal(items[0].widgetId, 'q1')
+    assert.equal(items[0].value, '  neither: ship it Friday ')
+    assert.equal(await pg.evaluate("document.querySelector('[data-option]').getAttribute('aria-pressed')"), 'false')
+    await pg.close()
+  })
+
+  test('Send delivers an answer typed but never queued', async () => {
+    const key = await open(PAGE('widget-custom-send'), 'custom answer send')
+    const pg = await browser.newPage()
+    await pg.goto(`${BASE}/b/${key}`, { waitUntil: 'networkidle0' })
+    await pg.type('#sf-content .sf-widget-custom textarea', 'line one')
+    await pg.keyboard.down('Shift')
+    await pg.keyboard.press('Enter')
+    await pg.keyboard.up('Shift')
+    await pg.keyboard.type('line two')
+    await pg.keyboard.down('Meta')
+    await pg.keyboard.down('Shift')
+    await pg.keyboard.press('KeyS')
+    await pg.keyboard.up('Shift')
+    await pg.keyboard.up('Meta')
+    const deadline = Date.now() + 5000
+    let items = []
+    while (Date.now() < deadline) {
+      items = await feedback(key, pg)
+      if (items.some((i) => i.state !== 'draft')) break
+      await new Promise((r) => setTimeout(r, 100))
+    }
+    assert.equal(items.length, 1)
+    assert.notEqual(items[0].state, 'draft')
+    assert.equal(items[0].value, 'line one\nline two')
+    await pg.close()
+  })
+})

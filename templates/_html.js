@@ -216,7 +216,7 @@ export function badge(label, style, path, title) {
 
 /** Widget markup only — client.js owns behavior. Options are native buttons so
     the annotation layer cannot swallow the click. */
-export function widget({ type, id, prompt, help, options, compact }) {
+export function widget({ type, id, prompt, help, options, compact, custom }) {
   requireString(type, 'widget.type')
   requireString(id, 'widget.id')
   const allowed = ['vote', 'decision', 'approve', 'rating']
@@ -245,7 +245,8 @@ export function widget({ type, id, prompt, help, options, compact }) {
     .join('')
 
   return [
-    `<div data-widget="${attr(type)}" data-widget-id="${attr(id)}"${compact ? ' class="sd-widget-compact"' : ''}>`,
+    // custom: the chrome adds a box for a typed answer, sent as this widget's value.
+    `<div data-widget="${attr(type)}" data-widget-id="${attr(id)}"${custom ? ' data-widget-custom' : ''}${compact ? ' class="sd-widget-compact"' : ''}>`,
     prompt ? `<div class="sd-widget-prompt">${esc(prompt)}</div>` : '',
     help ? `<div class="sd-widget-help">${markdown(help)}</div>` : '',
     `<div class="sd-widget-options${cards ? ' sd-widget-cards' : ''}">${buttons}</div>`,

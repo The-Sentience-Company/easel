@@ -42,7 +42,7 @@ Write the board's `about` for a reader who has not seen the project: what the th
 | product behaviour: a reply the product gives, a tool it runs, a message it sends, a test of one of those | a short paragraph on each of the four points; a term table when they lean on internal names; a before-and-after diagram or a worked example (the message, the reply) |
 | the reader's own tooling: a rule in their config, a skill, a step of a process they run | one or two sentences; the reader knows the system, and the ask is the content |
 
-The ask stays in `summary`. The review template refuses a board whose `about` is missing, and the publish check names an `about` that opens on the ask or a status.
+The ask stays in `summary`. The publish check names an `about` that opens on the ask or a status, and the review template refuses an `about` on a board of four or more questions: that board is a decision queue, and each decision carries its own context.
 
 RIGHT, product behaviour:
 

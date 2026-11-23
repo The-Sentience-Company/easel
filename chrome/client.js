@@ -536,6 +536,7 @@ function render() {
   const rebuild = state.renderedContentKey !== contentKey
   if (rebuild) {
     CONTENT.innerHTML = html
+    attachCustomAnswers()
     state.renderedContentKey = contentKey
     restoreDetails()
     refreshLiveAges()
@@ -674,6 +675,7 @@ function markRecordedWidgets(items) {
   // Marker-only refreshes keep the DOM, so a removed widget draft must unmark.
   for (const w of CONTENT.querySelectorAll('[data-widget].sf-recorded')) {
     w.classList.remove('sf-recorded')
+    w.querySelector('.sf-widget-custom')?.classList.remove('sf-chosen')
     for (const opt of w.querySelectorAll('[data-option]')) opt.removeAttribute('aria-pressed')
   }
   const widgetItems = items.filter((i) => i.kind === 'widget')
@@ -682,9 +684,14 @@ function markRecordedWidgets(items) {
     const widget = CONTENT.querySelector(`[data-widget-id="${CSS.escape(item.widgetId)}"]`)
     if (!widget) continue
     widget.classList.add('sf-recorded')
+    let picked = false
     for (const opt of widget.querySelectorAll('[data-option]')) {
       opt.setAttribute('aria-pressed', String(opt.dataset.option === item.value))
+      picked ||= opt.dataset.option === item.value
     }
+    const field = widget.querySelector('.sf-widget-custom textarea')
+    if (field && !picked && !field.dataset.dirty) field.value = item.value
+    widget.querySelector('.sf-widget-custom')?.classList.toggle('sf-chosen', !picked)
   }
 }
 
@@ -894,6 +901,7 @@ function typingInFormField(target) {
 }
 
 async function sendDrafts() {
+  await queueTypedAnswers()
   try {
     // Through the mutation chain: Send must not overtake an in-flight click.
     const res = await enqueueMutation(() => api.send('POST', `/api/b/${KEY}/send`, { clientId }))
@@ -1147,7 +1155,7 @@ function closePopover() {
 }
 
 // Chrome-injected controls inside content act, never annotate.
-const CHROME_CONTROLS = '.sf-wb-open, .sf-diagram-look, .sf-wrap-toggle, .sf-tabs, .sf-tab-pager'
+const CHROME_CONTROLS = '.sf-wb-open, .sf-diagram-look, .sf-wrap-toggle, .sf-tabs, .sf-tab-pager, .sf-widget-custom'
 
 // The highlight waits for the pointer to settle on one block. Shown at once,
 // it lit every block a mouse crossed on its way somewhere else.
@@ -1200,7 +1208,10 @@ CONTENT.addEventListener('click', (e) => {
   const option = e.target.closest('[data-option]')
   if (option && option.closest('[data-widget]')) {
     e.preventDefault()
-    recordWidget(option.closest('[data-widget]'), option)
+    const widget = option.closest('[data-widget]')
+    const typed = widget.querySelector('.sf-widget-custom textarea')
+    if (typed) delete typed.dataset.dirty
+    recordWidget(widget, option.dataset.option, optionLabel(option))
     return
   }
   if (!state.annotating) return
@@ -1586,13 +1597,12 @@ function enqueueMutation(fn) {
 const optionLabel = (option) =>
   (option.querySelector('.sd-option-label')?.firstChild?.textContent ?? option.textContent).trim()
 
-async function recordWidget(widget, option) {
+async function recordWidget(widget, value, label) {
   const widgetId = widget.dataset.widgetId
-  const value = option.dataset.option
   const sid = widget.closest('[data-sid]')?.dataset.sid || widget.dataset.sid || null
   widget.classList.add('sf-recorded')
   for (const opt of widget.querySelectorAll('[data-option]')) {
-    opt.setAttribute('aria-pressed', String(opt === option))
+    opt.setAttribute('aria-pressed', String(opt.dataset.option === value))
   }
   let item
   try {
@@ -1610,8 +1620,40 @@ async function recordWidget(widget, option) {
     sync()
     return
   }
-  toast(`Queued '${optionLabel(option)}'. Send delivers it.`)
+  toast(`Queued '${label.length > 60 ? `${label.slice(0, 60)}…` : label}'. Send delivers it.`)
   sync()
+}
+
+// A widget marked data-widget-custom gets a box for an answer none of its
+// options gives; the typed text rides the same widget draft as a pick.
+function attachCustomAnswers() {
+  for (const widget of CONTENT.querySelectorAll('[data-widget][data-widget-custom]')) {
+    const box = el('div', 'sf-widget-custom')
+    const field = document.createElement('textarea')
+    field.rows = 2
+    field.placeholder = 'None of these? Type your own answer'
+    field.setAttribute('aria-label', 'Your own answer')
+    const queue = el('button', 'sf-widget-custom-queue', 'Use my answer')
+    queue.type = 'button'
+    const submit = () => {
+      if (!field.value.trim()) return field.focus()
+      delete field.dataset.dirty
+      recordWidget(widget, field.value, field.value.trim())
+    }
+    field.addEventListener('input', () => { field.dataset.dirty = '1' })
+    submitOnEnter(field, submit)
+    queue.onclick = submit
+    box.append(field, queue)
+    widget.appendChild(box)
+  }
+}
+
+// Send means what is on screen: an answer typed but never queued goes too.
+async function queueTypedAnswers() {
+  for (const field of CONTENT.querySelectorAll('.sf-widget-custom textarea[data-dirty]')) {
+    delete field.dataset.dirty
+    if (field.value.trim()) await recordWidget(field.closest('[data-widget]'), field.value, field.value.trim())
+  }
 }
 
 // ---------------------------------------------------------------- live events
@@ -1641,6 +1683,7 @@ async function endSession() {
     return
   }
   disarmEnd()
+  await queueTypedAnswers()
   try {
     // Unconditional, and behind the mutation chain: a draft created moments ago
     // may not be in state.data yet, and after the end it can never be sent.
@@ -1685,7 +1728,7 @@ function setEnded() {
 /* A disabled button fires no click, so this stops the widget path at the
    source rather than relying on the delegated listener to opt out. */
 function disableContentControls() {
-  for (const b of CONTENT.querySelectorAll('[data-widget] [data-option]')) b.disabled = true
+  for (const b of CONTENT.querySelectorAll('[data-widget] [data-option], .sf-widget-custom textarea, .sf-widget-custom button')) b.disabled = true
 }
 
 function setStatus(state) {

@@ -105,7 +105,7 @@ function entryCard(e, i, uniqueId) {
     open ? `<p><strong>${inline(e.question)}</strong></p>` : `<p class="sd-muted">${inline(e.question)}</p>`,
     entryBody(e.body),
     open
-      ? widget({ type: 'decision', id: uniqueId(e.id, `queue.entries[${i}].id`), options: e.options ?? DEFAULT_OPTIONS })
+      ? widget({ type: 'decision', id: uniqueId(e.id, `queue.entries[${i}].id`), options: e.options ?? DEFAULT_OPTIONS, custom: true })
       : '',
     '</div>',
   ].filter(Boolean).join('\n')
