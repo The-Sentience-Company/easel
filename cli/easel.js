@@ -392,4 +392,8 @@ if (!cmd || cmd === 'help' || cmd === '--help') {
 }
 const handler = commands[cmd]
 if (!handler) fail(`unknown command: ${cmd}\n${USAGE}`)
+if (rest.includes('--help') || rest.includes('-h')) {
+  console.log(USAGE.split('\n').filter((line) => line.startsWith(`  easel ${cmd}`)).join('\n'))
+  process.exit(0)
+}
 await handler()
