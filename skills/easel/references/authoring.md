@@ -13,6 +13,9 @@ When the board's subject IS a change to something concrete, or to how something 
 - a worked example for a decision about behaviour: one real input (a message, a settings row, a request) and what the person sees under each option, side by side, because a behaviour described in prose reads the same for every option until the reader sees two outputs differ
 - a diagram in a ` ```mermaid ` fence when the flow crosses more than two parts (an app, a server, a third-party service), its boxes labelled with what happens
 - a state table for a control with three or more states: one row per state, what the person sees and what a click does
+- a picture drawn to scale, in an island, when the point is a size, a position or real text: what a request, a prompt or an allowance is made of, one bar per option, with only the part that differs changing between bars
+
+Pick the picture by what the reader has to see: sizes, positions and real text are drawn to scale; a screen is a mockup; who does what in what order across parts is a diagram; states are a state table; numbers across options are a table. Each picture answers one question, so two flows are two diagrams. It shows one real case, and the sentence directly above or below it says what to look at.
 
 A round that asks about an option and does not render that option burns the round. "Proposed, not applied" and "we'll show this next round" are for cosmetics only.
 
