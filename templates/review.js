@@ -19,8 +19,8 @@ const DENSE_WORDS = 90
 const isDense = (body) => /\n\s*\|/.test(body) || /```/.test(body) || body.split(/\s+/).filter(Boolean).length > DENSE_WORDS
 const gridClass = (bodies) => (bodies.length > 3 || bodies.some(isDense)) ? 'sd-grid sd-grid-stack' : 'sd-grid'
 
-/** Layout blocks under a section's prose: a cards grid, callouts, or an island. */
-const renderBlocks = (blocks, path) => requireArray(blocks, path).map((b, j) => {
+/** Layout blocks under a section's prose: a cards grid, callouts, an island, or a fold. */
+const renderBlocks = (blocks, path, sectionBody) => requireArray(blocks, path).map((b, j) => {
   const p = `${path}[${j}]`
   requireObject(b, p)
   if (b.kind === 'cards') {
@@ -65,7 +65,17 @@ const renderBlocks = (blocks, path) => requireArray(blocks, path).map((b, j) => 
     const height = b.height ? ` data-island-height="${b.height}"` : ''
     return `<div data-island${title}${height}>${b.html}</div>`
   }
-  fail(`${p}.kind must be cards, callouts, or island`)
+  if (b.kind === 'fold') {
+    // A fold backs a claim in the section's prose, so a section without prose has nothing to fold under.
+    if (!String(sectionBody ?? '').trim()) fail(`${p}: a fold backs a claim in the section's body, and this section has none — state the claim in body, or keep the folded text off the board`)
+    return [
+      '<details class="sd-collapse sd-fold">',
+      `<summary>${esc(requireString(b.title, `${p}.title (what is inside, so the reader can skip it unopened)`))}</summary>`,
+      `<div class="sd-collapse-body">${markdown(requireString(b.body, `${p}.body`))}</div>`,
+      '</details>',
+    ].join('')
+  }
+  fail(`${p}.kind must be cards, callouts, island, or fold`)
 })
 
 /** Sections before the first `tab` stay above the tab bar; from there on every
@@ -185,7 +195,7 @@ export function render(data, { legacy = false } = {}) {
     requireString(s.heading, `review.sections[${i}].heading`)
     const body = markdown(s.body ?? '')
     const badges = renderBadges(s.badges, `review.sections[${i}].badges`)
-    const blocks = renderBlocks(s.blocks ?? [], `review.sections[${i}].blocks`).join('\n')
+    const blocks = renderBlocks(s.blocks ?? [], `review.sections[${i}].blocks`, s.body).join('\n')
     const inlineDecisions = requireArray(s.decisions ?? [], `review.sections[${i}].decisions`)
       .map((d, j) => renderDecision(d, `review.sections[${i}].decisions[${j}]`)).join('\n')
     const inlineVotes = requireArray(s.votes ?? [], `review.sections[${i}].votes`)

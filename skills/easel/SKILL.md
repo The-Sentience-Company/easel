@@ -42,7 +42,7 @@ easel open <file.html|file.md>                                                  
 
 | Template | The work is |
 |---|---|
-| `review` | a plan, design, or proposal plus decisions; sections carry prose and, where content is parallel or boxed, `blocks` (cards, callouts, an island) |
+| `review` | a plan, design, or proposal plus decisions; sections carry prose and, where content is parallel or boxed, `blocks` (cards, callouts, an island), plus a `fold` block for what backs one claim |
 | `eval` | eval output — dossiers, a *blind* 2-arm compare, or an item matrix; the data shape picks the mode |
 | `compare` | 2–6 *named* arms side by side — before/after, variants, shipped vs certified — one verdict per case |
 | `replay` | conversation exchanges replayed through 2–4 named arms — same message, one reply per arm, judge's call to check, one verdict per exchange |

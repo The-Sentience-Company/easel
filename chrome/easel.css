@@ -883,6 +883,9 @@ details.sd-collapse > summary::before {
 }
 details.sd-collapse[open] > summary::before { transform: rotate(90deg); }
 .sd-collapse-body { padding: 0 16px 16px; border-top: 1px solid var(--border); padding-top: 14px; }
+/* A review fold sits under a section's prose, so its title reads as a line of that prose. */
+details.sd-fold { margin: 12px 0 14px; }
+details.sd-fold > summary { font-weight: 500; }
 
 .sd-section { margin: 0 0 28px; }
 

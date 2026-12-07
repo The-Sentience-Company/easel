@@ -16,6 +16,7 @@ const RULES = {
   table: 'One row per thing, not one per pair — a repeating first column is a cross product (authoring.md)',
   frame: 'A decision carries what it builds, why the reader decides it, and what each option changes (authoring.md)',
   stack: 'Cards and callouts hold two or three short parallel things; dense or many boxes were stacked, and read better as prose or a table (review.md)',
+  fold: 'A fold holds what backs one claim in the prose above it; the rest stays off the board (review.md)',
   about: 'The board says what the work is before any ask or status (authoring.md)',
 }
 
@@ -47,6 +48,12 @@ export function readerChecks(html, { template } = {}) {
       // parallel or boxed content somewhere, and that takes a block.
       add('block', `${w.length}-word section with no cards, callouts, or island`, heading)
     }
+    // Folded words are counted above like any others; a fold past 250 words, or
+    // more folded than shown, is content moved out of sight rather than cut.
+    const folds = [...m[1].matchAll(/<details\b[^>]*\bsd-fold\b[^>]*>([\s\S]*?)<\/details>/g)].map((f) => words(f[1]).length)
+    const folded = folds.reduce((a, n) => a + n, 0)
+    if (folds.some((n) => n > 250)) add('fold', `${Math.max(...folds)}-word fold`, heading)
+    else if (folded > w.length - folded) add('fold', `${folded} words folded under ${w.length - folded} shown`, heading)
   }
 
   // A first column that repeats is a cross product flattened to one row per pair.
