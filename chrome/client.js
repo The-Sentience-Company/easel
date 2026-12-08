@@ -1434,8 +1434,8 @@ const POPOVER_FOCUSABLE = 'textarea, input, select, a[href], [contenteditable]:n
 // A click queues the button's text as the note itself, so an agent needs nothing installed to act on it.
 const POPOVER_ASKS = [
   ['Explain this', 'Explain this: rewrite what is selected in plain words, in its place on the board. Define each name before you use it, say what a person sees or does, and give one example.'],
-  ['Show the evidence', 'Show the evidence: put what this claim rests on directly under it on the board: what was run or read, on what, and the raw result. Where it was reasoned and not measured, or the board already shows all there is, say that there.'],
-  ['Draw this', 'Draw this: show what is selected as a picture at that spot on the board: a flow diagram for steps between parts, a picture drawn to scale for a size or a position, a mock for a screen or a message. Where it has none of these to show, say that there.'],
+  ['Show the evidence', 'Show the evidence: directly under what is selected, put what it rests on: what was run or read, on what, and the lines of the raw result that show it. Where it was reasoned and not measured, or the board already shows all there is, say that there.'],
+  ['Draw this', 'Draw this: show what is selected as a picture at that spot on the board: a flow diagram for steps between parts, a picture drawn to scale for a size or a position, a mock for a screen or a message.'],
 ]
 
 // `pin` ({x,y,quote}) skips text-selection anchoring: the anchor is a point
