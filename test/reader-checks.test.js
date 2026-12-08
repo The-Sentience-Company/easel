@@ -295,6 +295,14 @@ describe('fold', () => {
     assert.equal(found(page(20)).length, 0)
     assert.match(found(page(150))[0].detail, /154 words folded under 100 shown/)
   })
+
+  test('a table of terms in a fold is not counted, another table is', () => {
+    const table = (head) => `<div class="sd-tablewrap"><table><thead><tr><th>${head}</th><th>Meaning</th></tr></thead><tbody><tr><td>run</td><td>${wallP(120)}</td></tr></tbody></table></div>`
+    const folded = (head) => `<details class="sd-collapse sd-fold"><summary>Terms used on this board</summary><div class="sd-collapse-body">${table(head)}</div></details>`
+    const page = (head) => `<section class="sd-section"><h2>What it costs</h2>${wallP(100)}${folded(head)}</section>`
+    assert.equal(found(page('Term')).length, 0)
+    assert.match(found(page('Test'))[0].detail, /words folded under 100 shown/)
+  })
 })
 
 describe('clean board', () => {

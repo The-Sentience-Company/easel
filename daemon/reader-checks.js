@@ -24,6 +24,7 @@ const ASK_OR_STATUS = /^(what i need from you|i need you to|ask:|approve\b|pleas
 
 const STRUCTURE = /<table|<ul|<ol|<pre|<details|sd-grid|sd-card|sd-callout|data-island/
 const BLOCK = /sd-grid|sd-callout|data-island/
+const TERM_TABLE = /<table\b[^>]*>\s*(?:<thead[^>]*>\s*)?<tr[^>]*>\s*<th[^>]*>\s*(?:terms?|words?|names?)\s*<\/th>[\s\S]*?<\/table>/gi
 
 export function readerChecks(html, { template } = {}) {
   // Quoted specimens are not the author's prose; baked diagrams and styles are not prose at all.
@@ -49,9 +50,9 @@ export function readerChecks(html, { template } = {}) {
       add('block', `${w.length}-word section with no cards, callouts, or island`, heading)
     }
     // A fold's own prose past 250 words, or more of it folded than shown, is content moved out of
-    // sight rather than cut. A fenced text in a fold (a prompt, a diff) is quoted, so it is not counted.
+    // sight rather than cut. A fenced text and a table of terms are looked up, not read, so neither counts.
     const inFolds = [...m[1].matchAll(/<details\b[^>]*\bsd-fold\b[^>]*>([\s\S]*?)<\/details>/g)].map((f) => f[1])
-    const folds = inFolds.map((h) => words(h.replace(/<pre\b[\s\S]*?<\/pre>/g, ' ')).length)
+    const folds = inFolds.map((h) => words(h.replace(/<pre\b[\s\S]*?<\/pre>/g, ' ').replace(TERM_TABLE, ' ')).length)
     const folded = folds.reduce((a, n) => a + n, 0)
     const shown = w.length - inFolds.reduce((a, h) => a + words(h).length, 0)
     if (folds.some((n) => n > 250)) add('fold', `${Math.max(...folds)}-word fold`, heading)
