@@ -48,12 +48,14 @@ export function readerChecks(html, { template } = {}) {
       // parallel or boxed content somewhere, and that takes a block.
       add('block', `${w.length}-word section with no cards, callouts, or island`, heading)
     }
-    // Folded words are counted above like any others; a fold past 250 words, or
-    // more folded than shown, is content moved out of sight rather than cut.
-    const folds = [...m[1].matchAll(/<details\b[^>]*\bsd-fold\b[^>]*>([\s\S]*?)<\/details>/g)].map((f) => words(f[1]).length)
+    // A fold's own prose past 250 words, or more of it folded than shown, is content moved out of
+    // sight rather than cut. A fenced text in a fold (a prompt, a diff) is quoted, so it is not counted.
+    const inFolds = [...m[1].matchAll(/<details\b[^>]*\bsd-fold\b[^>]*>([\s\S]*?)<\/details>/g)].map((f) => f[1])
+    const folds = inFolds.map((h) => words(h.replace(/<pre\b[\s\S]*?<\/pre>/g, ' ')).length)
     const folded = folds.reduce((a, n) => a + n, 0)
+    const shown = w.length - inFolds.reduce((a, h) => a + words(h).length, 0)
     if (folds.some((n) => n > 250)) add('fold', `${Math.max(...folds)}-word fold`, heading)
-    else if (folded > w.length - folded) add('fold', `${folded} words folded under ${w.length - folded} shown`, heading)
+    else if (folded > shown) add('fold', `${folded} words folded under ${shown} shown`, heading)
   }
 
   // A first column that repeats is a cross product flattened to one row per pair.

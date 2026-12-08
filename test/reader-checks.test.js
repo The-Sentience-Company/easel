@@ -288,6 +288,13 @@ describe('fold', () => {
   test('a section with no fold is never flagged', () => {
     assert.equal(found('<section class="sd-section"><h2>h</h2><p>b</p></section>').length, 0)
   })
+
+  test('a fenced text in a fold is not counted, its prose is', () => {
+    const fenced = (prose, code) => `<details class="sd-collapse sd-fold"><summary>Preview: the assembled prompt</summary><div class="sd-collapse-body">${wallP(prose)}<pre><code>${wallP(code)}</code></pre></div></details>`
+    const page = (prose) => `<section class="sd-section"><h2>What it costs</h2>${wallP(100)}${fenced(prose, 400)}</section>`
+    assert.equal(found(page(20)).length, 0)
+    assert.match(found(page(150))[0].detail, /154 words folded under 100 shown/)
+  })
 })
 
 describe('clean board', () => {
