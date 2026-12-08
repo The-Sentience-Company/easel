@@ -46,14 +46,16 @@ async function drafts() {
 
 const sidOf = (selector) => pg.evaluate((s) => document.querySelector(s).dataset.sid, selector)
 
-test('the note box offers the three asks above the comment field, with the comment field still focused', async () => {
+test('the note box offers the three asks on one row above the comment field, with the comment field still focused', async () => {
   await pg.click('#one')
   const got = await pg.evaluate(() => ({
     labels: [...document.querySelectorAll('.sf-popover-ask')].map((b) => b.textContent),
+    rows: new Set([...document.querySelectorAll('.sf-popover-ask')].map((b) => Math.round(b.getBoundingClientRect().top))).size,
     aboveField: Boolean(document.querySelector('.sf-popover-asks').compareDocumentPosition(document.querySelector('.sf-popover-text')) & Node.DOCUMENT_POSITION_FOLLOWING),
     focused: document.activeElement?.className,
   }))
   assert.deepEqual(got.labels, LABELS)
+  assert.equal(got.rows, 1, 'the asks wrapped onto more than one row')
   assert.equal(got.aboveField, true)
   assert.equal(got.focused, 'sf-popover-text')
   await pg.keyboard.press('Escape')

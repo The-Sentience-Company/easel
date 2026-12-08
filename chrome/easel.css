@@ -1878,17 +1878,19 @@ button.sf-chat-submit {
   overflow: auto;
   overflow-wrap: anywhere;
 }
-.sf-popover-asks { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 9px; }
-button.sf-popover-ask {
+.sf-popover-asks { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 9px; }
+/* The id outranks `#sf-chrome button { font: inherit }`, so the three fit on one row. */
+#sf-chrome button.sf-popover-ask {
   border: 1px solid var(--border);
   border-radius: 999px;
   background: none;
   color: var(--color-base-content);
-  padding: 3px 10px;
+  padding: 2px 8px;
   font-size: 0.8rem;
+  line-height: 1.5;
   white-space: nowrap;
 }
-button.sf-popover-ask:hover { border-color: var(--color-primary); color: var(--color-primary); }
+#sf-chrome button.sf-popover-ask:hover { border-color: var(--color-primary); color: var(--color-primary); }
 .sf-popover-text {
   width: 100%;
   font: inherit;
