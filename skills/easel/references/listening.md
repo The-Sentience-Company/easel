@@ -35,6 +35,10 @@ Anchors carry `context` — `{heading, card, nth, of}`, computed from the annota
 
 An annotation with `images` carries screenshots the reader pasted into the comment — absolute file paths. Open each one (the Read tool shows images) before answering; the comment often only makes sense against the picture, and may be empty.
 
+## Ready-made asks
+
+The note box offers three buttons: "Explain this", "Show the evidence" and "Draw this". A click queues an ordinary annotation whose `comment` is that button's instruction, so the ask reaches you in full with nothing to look up; words the reader typed themselves follow it after a blank line.
+
 ## Chip IDs — how to refer to feedback
 
 The board UI labels each annotated anchor with a two-character chip (A1, A2, … A9, B1, …) — that is what the user sees, so "your A2" is meaningful and "item 816" is not. Every anchored item in the await/feedback JSON carries it as `"chip"`, right after `id`; two comments on the same anchor share one chip, each island pin (`anchor.x`/`anchor.y` present) is its own, and widget clicks and chat have none. Never derive it from id order yourself — the daemon numbers the whole round, so a batch delivered mid-round still matches the badges on screen.

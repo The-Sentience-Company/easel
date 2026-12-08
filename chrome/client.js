@@ -1431,6 +1431,13 @@ function placePopover(node, event) {
 
 const POPOVER_FOCUSABLE = 'textarea, input, select, a[href], [contenteditable]:not([contenteditable="false"])'
 
+// A click queues the button's text as the note itself, so an agent needs nothing installed to act on it.
+const POPOVER_ASKS = [
+  ['Explain this', 'Explain this: rewrite what is selected in plain words, in its place on the board. Define each name before you use it, say what a person sees or does, and give one example.'],
+  ['Show the evidence', 'Show the evidence: put what this claim rests on directly under it on the board: what was run or read, on what, and the raw result. Where it was reasoned and not measured, or the board already shows all there is, say that there.'],
+  ['Draw this', 'Draw this: show what is selected as a picture at that spot on the board: a flow diagram for steps between parts, a picture drawn to scale for a size or a position, a mock for a screen or a message. Where it has none of these to show, say that there.'],
+]
+
 // `pin` ({x,y,quote}) skips text-selection anchoring: the anchor is a point
 // inside an island frame, not a range in this document.
 function openPopover(node, event, pin) {
@@ -1494,8 +1501,9 @@ function openPopover(node, event, pin) {
   const actions = el('div', 'sf-popover-actions')
   // The pop-up hides on press and the POST runs behind it, through the mutation chain
   // so a Send pressed meanwhile carries this note. A failure brings the note back.
-  const queue = () => {
-    const comment = textarea.value.trim()
+  const queue = (ask) => {
+    const typed = textarea.value.trim()
+    const comment = typeof ask === 'string' ? [ask, typed].filter(Boolean).join('\n\n') : typed
     if (!comment && !images.length) return
     logCommentBox('queue')
     const note = popover
@@ -1539,7 +1547,15 @@ function openPopover(node, event, pin) {
   cancelBtn.type = 'button'
   cancelBtn.onclick = closePopover
   actions.append(attachBtn, picker, queueBtn, cancelBtn)
-  popover.append(textarea, strip, actions)
+  const asks = el('div', 'sf-popover-asks')
+  for (const [label, text] of POPOVER_ASKS) {
+    const ask = el('button', 'sf-popover-ask', label)
+    ask.type = 'button'
+    ask.title = text
+    ask.onclick = () => queue(text)
+    asks.appendChild(ask)
+  }
+  popover.append(asks, textarea, strip, actions)
   // Dictation pastes into whatever holds focus; a click on the pop-up's body or
   // buttons must not blur the comment box. Buttons still get their click.
   popover.addEventListener('mousedown', (e) => {
