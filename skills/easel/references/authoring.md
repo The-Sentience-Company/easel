@@ -27,7 +27,7 @@ An everyday word is an internal name when this system has more than one thing it
 
 ## Say what the work is before the ask
 
-Write the board's `about` for a reader who has not seen the project: what the thing does for a person today, what was wrong, and what this round changes. A reader who meets only the ask spends the round asking what they are looking at, and a diff they cannot place is one they cannot approve. Match the depth to how far the reader stands from the subject: their own tooling (a rule in their config, a skill, a step of a process they run) takes one or two sentences; product behaviour they have not seen also needs how it works, with a worked example or a before-and-after diagram, in `about` or in the first section.
+Write the board's `about` for a reader who has not seen the project: what the thing does for a person today, what was wrong, and what this round changes. A reader who meets only the ask spends the round asking what they are looking at, and a diff they cannot place is one they cannot approve. Match the depth to how far the reader stands from the subject: their own tooling (a rule in their config, a skill, a step of a process they run) takes one or two sentences; product behaviour they have not seen also needs how it works, with a worked example or a before-and-after diagram, in `about` or in a section of its own.
 
 The ask stays in `summary`. The review template refuses a board whose `about` is missing, and the publish check names an `about` that opens on the ask or a status.
 

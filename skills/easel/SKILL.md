@@ -24,12 +24,12 @@ After publishing, the chat message is the link, one line on what changed, and wh
 
 The reader stops and spends a comment when one of these is missing — `references/authoring.md` has the why and the rest.
 
-1. **Every internal name defined on the board** (card ids, callsigns, names this session coined), in a term table when it leans on three or more.
+1. **Every internal name defined on the board** (card ids, callsigns, names this session coined), in a term table when the board leans on three or more.
 2. **The three facts above every decision's buttons**: what a person gets when this ships (`what`), why the reader is the one deciding (`why_you`), and one line per option on what picking it changes for them (`basis`), the pick marked. The button is two or three words.
 3. **Restate, never point**: whatever the reader acts on is on this round, not "see round 9" or a path.
 4. **The artifact, not a description of it**: the diff, the payload, the rendered option, the image; for a behaviour, the worked example, the flow diagram or the state table; for a size or a position, a picture drawn to scale.
 5. **Every paragraph takes the shape of what it is made of**: options, terms, labeled facts and steps are lists or tables, never one paragraph.
-6. **The board says what the work is before the ask**, in `about`: what the thing does for a person today, what was wrong and what this round changes, at the depth the subject needs. The ask goes in `summary`.
+6. **The board says what the work is before the ask**, in `about`: what the thing does for a person today, what was wrong and what this round changes. The ask goes in `summary`.
 
 ## Publish
 

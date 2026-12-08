@@ -88,7 +88,7 @@ export function readerChecks(html, { template } = {}) {
   // template required it, and other templates' decision widgets.
   const unframed = [...html.matchAll(/<div data-widget="decision"[^>]*data-widget-id="([^"]*)"[^>]*>([\s\S]*?)<div class="sd-widget-options"/g)]
     .filter((m) => !m[2].includes('sd-widget-frame')).map((m) => m[1])
-  if (unframed.length) add('frame', `${unframed.length} decision${unframed.length > 1 ? 's' : ''} without "What this is" and "Why you decide" lines`, unframed.slice(0, 5).join(', '))
+  if (unframed.length) add('frame', `${unframed.length} decision${unframed.length > 1 ? 's' : ''} without "What ships" and "Why you decide" lines`, unframed.slice(0, 5).join(', '))
 
   // The "What this is" block: a review board opened before the template required
   // it has none; one that opens on the ask or a status has it filled with the wrong thing.
