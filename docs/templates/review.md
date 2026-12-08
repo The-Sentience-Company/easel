@@ -30,7 +30,8 @@ easel open --template review --data plan.json --title "Retry budget"
       "blocks": [                    // optional — layout under the prose; see the block rule below
         { "kind": "cards",    "items": [ { "title": "string", "body": "markdown", "badges": [ ...as above ] } ] },
         { "kind": "callouts", "items": [ { "tone": "info|success|warning|error", "title": "string", "body": "markdown" } ] },
-        { "kind": "island",   "title": "string", "height": 360, "html": "string" }
+        { "kind": "island",   "title": "string", "height": 360, "html": "string" },
+        { "kind": "fold",     "title": "string", "body": "markdown" }   // both required; closed until the reader opens it — see the fold rule below
       ],
       "decisions": [ ... ],          // optional, same shape as top-level; renders inside the section
       "votes": [ ... ]               // optional, same shape as top-level; renders inside the section
@@ -75,6 +76,7 @@ At least one of `sections`, `decisions`, or `votes` must be present. `id` values
 - two or three parallel things of a few lines each (goal beside non-goals, options) → `cards`, side by side; six paragraph-length parts squeeze into unreadable columns and stay prose with bold leads. The template stacks a cards or callouts block into one column when it has more than three boxes or any box carries a table, a fence or more than about 90 words, and the publish output names it, because side-by-side columns clip a table and wrap a paragraph word by word; two boxes always sit side by side
 - the thing that changed against its background, or the answer to an annotation → `callouts`; two or more sit side by side, one stands alone
 - a mockup, image comparison, or custom composition → `island` (hand-authored HTML in a sandboxed frame; `height` is the frame's pre-load height in px)
+- what backs one claim in the body → `fold`, a titled line under the prose that stays closed until the reader opens it (fold rule below)
 - numbers → `metrics` or a table in the body
 - a status → the first line of `summary`, with the ask, replaced each round, never stacked; what the work is stays in `about`
 
@@ -82,7 +84,9 @@ A section over 250 words with no list, table, or block trips the publish check.
 
 **Metrics frame the sections below them** — the 3–5 numbers that decide how the reader reads everything else (what it costs, how many, how often, what breaks). They render as a tile row above the first section. A board of only metrics throws: there is nothing to frame.
 
-**Sections do not carry an authored fold.** The chrome gives *every* headed section a reader-controlled collapse toggle that starts open, so depth is the reader's call, not the author's — a board that opens with its content already hidden reads as a board with nothing in it.
+**Fold rule: a fold holds what backs one claim, and the section reads complete with it closed.** Put in a `fold` what the reader would ask for at that spot: how the number above it was worked out, the rulings a line rests on, the wordings that were tried. Give it a `title` that says what is inside, so the reader can skip it unopened. Its words count as the section's in every length check, and publish names a fold over 250 words or one longer than the prose it sits under, because folding text is easier than cutting it, and a reader who opens the fold still has to read all of it. A fenced text inside a fold (a prompt, a diff) is quoted, and a table of terms is looked up rather than read through, so that check leaves both out and counts the fold's own prose. A fold takes text, so a decision always sits in the open, and the template refuses a fold in a section with no body. What backs no claim on the board stays off the board.
+
+Everything else in a section stays open: the chrome gives *every* headed section a reader-controlled collapse toggle that starts open, so depth is the reader's call, not the author's — a board that opens with its content already hidden reads as a board with nothing in it.
 
 ## Markdown supported in prose fields
 

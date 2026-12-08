@@ -16,6 +16,7 @@ const RULES = {
   table: 'One row per thing, not one per pair — a repeating first column is a cross product (authoring.md)',
   frame: 'A decision carries what it builds, why the reader decides it, and what each option changes (authoring.md)',
   stack: 'Cards and callouts hold two or three short parallel things; dense or many boxes were stacked, and read better as prose or a table (review.md)',
+  fold: 'A fold holds what backs one claim in the prose above it; the rest stays off the board (review.md)',
   about: 'The board says what the work is before any ask or status (authoring.md)',
 }
 
@@ -23,6 +24,7 @@ const ASK_OR_STATUS = /^(what i need from you|i need you to|ask:|approve\b|pleas
 
 const STRUCTURE = /<table|<ul|<ol|<pre|<details|sd-grid|sd-card|sd-callout|data-island/
 const BLOCK = /sd-grid|sd-callout|data-island/
+const TERM_TABLE = /<table\b[^>]*>\s*(?:<thead[^>]*>\s*)?<tr[^>]*>\s*<th[^>]*>\s*(?:terms?|words?|names?)\s*<\/th>[\s\S]*?<\/table>/gi
 
 export function readerChecks(html, { template } = {}) {
   // Quoted specimens are not the author's prose; baked diagrams and styles are not prose at all.
@@ -47,6 +49,14 @@ export function readerChecks(html, { template } = {}) {
       // parallel or boxed content somewhere, and that takes a block.
       add('block', `${w.length}-word section with no cards, callouts, or island`, heading)
     }
+    // A fold's own prose past 250 words, or more of it folded than shown, is content moved out of
+    // sight rather than cut. A fenced text and a table of terms are looked up, not read, so neither counts.
+    const inFolds = [...m[1].matchAll(/<details\b[^>]*\bsd-fold\b[^>]*>([\s\S]*?)<\/details>/g)].map((f) => f[1])
+    const folds = inFolds.map((h) => words(h.replace(/<pre\b[\s\S]*?<\/pre>/g, ' ').replace(TERM_TABLE, ' ')).length)
+    const folded = folds.reduce((a, n) => a + n, 0)
+    const shown = w.length - inFolds.reduce((a, h) => a + words(h).length, 0)
+    if (folds.some((n) => n > 250)) add('fold', `${Math.max(...folds)}-word fold`, heading)
+    else if (folded > shown) add('fold', `${folded} words folded under ${shown} shown`, heading)
   }
 
   // A first column that repeats is a cross product flattened to one row per pair.

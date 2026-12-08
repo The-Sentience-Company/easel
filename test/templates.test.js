@@ -558,8 +558,21 @@ describe('review', () => {
       assert.doesNotMatch(review.render(board([{ kind: 'callouts', items: [{ body: 'x' }, { body: 'y' }] }])), /sd-grid-stack/)
     })
 
+    test('a fold renders closed under the prose, its title on the line the reader clicks', () => {
+      const html = review.render(board([{ kind: 'fold', title: 'How the 5 of 42 was counted', body: 'Each try was read by hand.' }]))
+      assert.match(html, /<p>prose<\/p>\n<details class="sd-collapse sd-fold"><summary>How the 5 of 42 was counted<\/summary><div class="sd-collapse-body"><p>Each try was read by hand\.<\/p><\/div><\/details>/)
+      assert.doesNotMatch(html, /<details[^>]*\sopen/)
+    })
+
+    test('a fold with no title, no body, or no prose above it throws naming the path', () => {
+      assert.throws(() => review.render(board([{ kind: 'fold', body: 'b' }])), /review\.sections\[0\]\.blocks\[0\]\.title/)
+      assert.throws(() => review.render(board([{ kind: 'fold', title: 't' }])), /review\.sections\[0\]\.blocks\[0\]\.body/)
+      const bare = { title: 't', about: 'the work', sections: [{ heading: 'H', blocks: [{ kind: 'fold', title: 't', body: 'b' }] }] }
+      assert.throws(() => review.render(bare), /review\.sections\[0\]\.blocks\[0\]: a fold backs a claim in the section's body/)
+    })
+
     test('an unknown kind, a bad tone, and an empty items list each throw naming the path', () => {
-      assert.throws(() => review.render(board([{ kind: 'table' }])), /review\.sections\[0\]\.blocks\[0\]\.kind must be cards, callouts, or island/)
+      assert.throws(() => review.render(board([{ kind: 'table' }])), /review\.sections\[0\]\.blocks\[0\]\.kind must be cards, callouts, island, or fold/)
       assert.throws(() => review.render(board([{ kind: 'callouts', items: [{ tone: 'loud', body: 'x' }] }])), /review\.sections\[0\]\.blocks\[0\]\.items\[0\]\.tone must be one of/)
       assert.throws(() => review.render(board([{ kind: 'cards', items: [] }])), /review\.sections\[0\]\.blocks\[0\]\.items must not be empty/)
       assert.throws(() => review.render(board([{ kind: 'cards', items: [{ body: 'no title' }] }])), TemplateError)

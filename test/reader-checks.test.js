@@ -262,6 +262,49 @@ describe('prose', () => {
   })
 })
 
+describe('fold', () => {
+  // Stamped as publish stamps it; the title's four words count as folded.
+  const fold = (n) => `<details class="sd-collapse sd-fold" data-sid="s-1"><summary>How it was counted</summary><div class="sd-collapse-body">${wallP(n)}</div></details>`
+  const section = (shown, ...folds) => `<section class="sd-section"><h2>What it costs</h2>${wallP(shown)}${folds.map(fold).join('')}</section>`
+  const found = (html) => readerChecks(html).filter((f) => f.type === 'fold')
+
+  test('a fold shorter than the prose it sits under is clean', () => {
+    assert.equal(found(section(100, 60)).length, 0)
+    assert.equal(found(section(100, 40, 40)).length, 0)
+  })
+
+  test('more folded than shown is flagged with both counts and the heading', () => {
+    const findings = found(section(60, 40, 40))
+    assert.equal(findings.length, 1)
+    assert.match(findings[0].detail, /88 words folded under 60 shown/)
+    assert.equal(findings[0].sample, 'What it costs')
+  })
+
+  test('a fold over 250 words is flagged even under longer prose', () => {
+    const html = `<section class="sd-section"><h2>What it costs</h2>${wallP(100).repeat(4)}<ul><li>x</li></ul>${fold(100).replace(wallP(100), wallP(100).repeat(3))}</section>`
+    assert.match(found(html)[0].detail, /304-word fold/)
+  })
+
+  test('a section with no fold is never flagged', () => {
+    assert.equal(found('<section class="sd-section"><h2>h</h2><p>b</p></section>').length, 0)
+  })
+
+  test('a fenced text in a fold is not counted, its prose is', () => {
+    const fenced = (prose, code) => `<details class="sd-collapse sd-fold"><summary>Preview: the assembled prompt</summary><div class="sd-collapse-body">${wallP(prose)}<pre><code>${wallP(code)}</code></pre></div></details>`
+    const page = (prose) => `<section class="sd-section"><h2>What it costs</h2>${wallP(100)}${fenced(prose, 400)}</section>`
+    assert.equal(found(page(20)).length, 0)
+    assert.match(found(page(150))[0].detail, /154 words folded under 100 shown/)
+  })
+
+  test('a table of terms in a fold is not counted, another table is', () => {
+    const table = (head) => `<div class="sd-tablewrap"><table><thead><tr><th>${head}</th><th>Meaning</th></tr></thead><tbody><tr><td>run</td><td>${wallP(120)}</td></tr></tbody></table></div>`
+    const folded = (head) => `<details class="sd-collapse sd-fold"><summary>Terms used on this board</summary><div class="sd-collapse-body">${table(head)}</div></details>`
+    const page = (head) => `<section class="sd-section"><h2>What it costs</h2>${wallP(100)}${folded(head)}</section>`
+    assert.equal(found(page('Term')).length, 0)
+    assert.match(found(page('Test'))[0].detail, /words folded under 100 shown/)
+  })
+})
+
 describe('clean board', () => {
   test('a well-formed board yields zero findings', () => {
     const html = `
