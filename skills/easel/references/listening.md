@@ -35,7 +35,7 @@ Anchors carry `context` — `{heading, card, nth, of}`, computed from the annota
 
 An annotation with `images` carries screenshots the reader pasted into the comment — absolute file paths. Open each one (the Read tool shows images) before answering; the comment often only makes sense against the picture, and may be empty.
 
-## Ready-made asks
+## Notes sent by a button
 
 The note box offers three buttons: "Explain this", "Show the evidence" and "Draw this". A click queues an ordinary annotation whose `comment` is that button's instruction, so the ask reaches you in full with nothing to look up; words the reader typed themselves follow it after a blank line.
 
