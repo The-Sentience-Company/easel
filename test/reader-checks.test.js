@@ -120,15 +120,15 @@ describe('pointer', () => {
 })
 
 describe('label', () => {
-  test('button over five words is flagged', () => {
-    const html = '<button data-option="a">Approve as written with changes today</button>'
+  test('button over three words is flagged, as the text asks for two or three', () => {
+    const html = '<button data-option="a">Approve as written today</button>'
     const findings = readerChecks(html)
     assert.equal(findings.length, 1)
     assert.equal(findings[0].type, 'label')
-    assert.match(findings[0].detail, /6-word button/)
+    assert.match(findings[0].detail, /4-word button/)
   })
 
-  test('button of five words or fewer is clean', () => {
+  test('button of three words or fewer is clean', () => {
     const html = '<button data-option="a">Approve as written</button>'
     assert.equal(readerChecks(html).filter((f) => f.type === 'label').length, 0)
   })
@@ -251,8 +251,8 @@ describe('prose', () => {
     assert.equal(findings[0].sample, 'Data flow')
   })
 
-  test('the same section with a table, a list, or a block is clean', () => {
-    for (const block of ['<table><tr><td>x</td></tr></table>', '<ul><li>x</li></ul>', '<div class="sd-grid"></div>', '<div class="sd-callout">x</div>']) {
+  test('the same section with a table, a list, a diagram, or a block is clean', () => {
+    for (const block of ['<table><tr><td>x</td></tr></table>', '<ul><li>x</li></ul>', '<div class="sd-grid"></div>', '<div class="sd-callout">x</div>', '<div class="sd-diagram"><svg><text>a</text></svg></div>', '<div class="sd-diagram sd-diagram-themed"><svg></svg></div>']) {
       assert.equal(readerChecks(section(paras + block)).length, 0, block)
     }
   })
@@ -349,13 +349,11 @@ describe('formatFindings', () => {
   })
 })
 
-test('a review section past 500 words needs a block; a table alone no longer clears it', () => {
+test('a long review section with a table is clean: the one documented bar is 250 words with no structure', () => {
   const para = ('<p>' + 'word '.repeat(100) + '</p>').repeat(3)
   const section = (inner) => `${ABOUT}<section class="sd-section"><h2>B. Triage</h2>${inner}</section>`
-  const tableOnly = section(para + '<table><tr><td>a</td></tr></table>' + para)
   const types = (html, opts) => readerChecks(html, opts).map((f) => f.type)
-  assert.deepEqual(types(tableOnly, { template: 'review' }), ['block'])
-  assert.deepEqual(types(tableOnly, { template: 'queue' }), [], 'the block rule is review.md\'s')
-  assert.deepEqual(types(section(para + '<div class="sd-callout"></div>' + para), { template: 'review' }), [])
-  assert.deepEqual(types(section(('<p>' + 'word '.repeat(100) + '</p>').repeat(3) + '<table></table>'), { template: 'review' }), [], '300 words with a table is under the bar')
+  assert.deepEqual(types(section(para + '<table><tr><td>a</td></tr></table>' + para), { template: 'review' }), [])
+  assert.deepEqual(types(section(para + para), { template: 'review' }), ['prose'])
+  assert.deepEqual(types(section(para + '<div class="sd-diagram-error">Diagram did not render</div>' + para), { template: 'review' }), ['prose'], 'a diagram that failed to render is not structure')
 })

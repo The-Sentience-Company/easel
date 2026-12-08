@@ -69,7 +69,7 @@ easel open --template review --data plan.json --title "Retry budget"
 
 At least one of `sections`, `decisions`, or `votes` must be present. `id` values must be unique across decisions *and* votes on the board — inline and top-level alike — a collision throws, because two widgets sharing an id would record to the same key.
 
-**Placement rule: put each decision inside the section that motivates it** (`sections[].decisions`), so the reader answers with the relevant context directly above — never make them scroll back up from a pile at the bottom. Top-level `decisions`/`votes` render in a trailing "Decisions"/"Votes" section; reserve those for calls that genuinely span the whole board (final approve, overall verdict). A board whose every decision sits at the bottom is almost always mis-authored. Inside the section means beside the widget: the evidence a call rests on goes in that decision's `detail` (a table works there too), not in a body table the widget sits below. A call whose answer can differ per row, file, or case is one decision per item, each `detail` carrying that item's evidence and diff; a set judged entirely case by case can instead be a `rulings` board, which gives every case its own vote.
+**Placement rule: put each decision inside the section that motivates it** (`sections[].decisions`), so the reader answers with the relevant context directly above — never make them scroll back up from a pile at the bottom. Top-level `decisions`/`votes` render in a trailing "Decisions"/"Votes" section; reserve those for calls that genuinely span the whole board (final approve, overall verdict). A board whose every decision sits at the bottom is almost always mis-authored. Inside the section means beside the widget: the evidence a call rests on goes in that decision's `detail` (a table works there too), not in a body table the widget sits below. A set judged entirely case by case can instead be a `rulings` board, which gives every case its own vote.
 
 **Block rule: parallel or boxed content leaves the prose and takes a block.** Blocks render after the section's body, before its decisions. Which block:
 
@@ -78,9 +78,9 @@ At least one of `sections`, `decisions`, or `votes` must be present. `id` values
 - a mockup, image comparison, or custom composition → `island` (hand-authored HTML in a sandboxed frame; `height` is the frame's pre-load height in px)
 - what backs one claim in the body → `fold`, a titled line under the prose that stays closed until the reader opens it (fold rule below)
 - numbers → `metrics` or a table in the body
-- a status → the first line of `summary`, with the ask, replaced each round, never stacked; what the work is stays in `about`
+- a status → `summary`, with the ask, replaced each round, never stacked; what the work is stays in `about`
 
-A section over 250 words with no list, table, or block trips the publish check.
+A section over 250 words with no list, table, diagram, or block trips the publish check.
 
 **Metrics frame the sections below them** — the 3–5 numbers that decide how the reader reads everything else (what it costs, how many, how often, what breaks). They render as a tile row above the first section. A board of only metrics throws: there is nothing to frame.
 
@@ -90,7 +90,7 @@ Everything else in a section stays open: the chrome gives *every* headed section
 
 ## Markdown supported in prose fields
 
-Markdown is the only structure a prose field has, so `authoring.md`'s paragraph rule applies to `summary`, `body`, and `detail` alike: terms, options, labeled facts, and steps are a table or list, not a paragraph.
+Markdown is the only structure a prose field has, so `authoring.md`'s paragraph rule applies to `summary`, `body`, and `detail` alike.
 
 Headings, ordered and unordered lists, blockquotes, fenced code, ` ```mermaid ` fences, tables, inline `` `code` ``, `**bold**`, `*italic*`, `[links](https://example.com)`, and `![images](https://example.com/x.jpg)` (rendered bounded — max-height 340px; pin a width in px with `![alt|96](url)`). Only `http(s):` and `mailto:` URLs survive; anything else is dropped; image `src` is `http(s):` only.
 
@@ -104,13 +104,13 @@ Alignment is carried on a class, not a `style` attribute. The publish sanitizer 
 
 ## Behavior
 
-`about` renders as a block headed "What this is" between the summary and the first section, so the reader meets the work before the ask; a mermaid fence inside it renders like one in a body. A board missing `about` throws with the path; a board opened before the field existed keeps publishing without it, and the reader checks report the missing block, as they do an `about` that opens on the ask or a status.
+`about` renders as a block headed "What this is" under the summary and above the first section; a mermaid fence inside it renders like one in a body. A board missing `about` throws with the path; a board opened before the field existed keeps publishing without it, and the reader checks report the missing block, as they do an `about` that opens on the ask or a status.
 
-Each decision renders its `what` and `why_you` lines ("What this is", "Why you decide") above the question, then its options' `basis` lines as a list directly above the buttons, the recommended one marked, so a reader with no context has the three facts in view as they answer and the argument for an option never has to live on the button. `detail` renders above all of it, for the evidence the options rest on. A decision missing `what`, `why_you` or an option's `basis` throws with the path, and two decisions whose `why_you` lines match word for word throw naming both paths; a board opened before decisions carried these fields keeps publishing without them, and the reader checks report the missing frame instead. Votes carry no frame. A widget the reader answered on an earlier round opens with that choice shown pressed and the buttons live — a new click records a new answer.
+Each decision renders its `what` and `why_you` lines ("What ships", "Why you decide") above the question, then its options' `basis` lines as a list directly above the buttons, the recommended one marked, so a reader with no context has the three facts in view as they answer and the argument for an option never has to live on the button. `detail` renders above all of it, for the evidence the options rest on. A decision missing `what`, `why_you` or an option's `basis` throws with the path, and two decisions whose `why_you` lines match word for word throw naming both paths; a board opened before decisions carried these fields keeps publishing without them, and the reader checks report the missing frame instead. Votes carry no frame: a yes or no on something shown directly above it, such as a diff, is a vote of type `approve`. A widget the reader answered on an earlier round opens with that choice shown pressed and the buttons live — a new click records a new answer.
 
 Decisions and votes render as widgets. A click queues the choice as a draft on the same queue as annotations — reselecting replaces it — and **Send** delivers everything together; nothing reaches the agent before that.
 
-Diagrams in a `mermaid` fence are rendered to inline SVG when the board is published. Write `<br/>` normally in a node label. Unstyled diagrams render every node one uniform colour — when the nodes differ in kind (pipeline vs external system, happy vs failure path), paint them with the palette in `mermaid.md`'s authoring section.
+Diagrams in a `mermaid` fence are rendered to inline SVG when the board is published. Write `<br/>` normally in a node label.
 
 ## Errors
 
