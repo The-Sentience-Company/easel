@@ -243,7 +243,7 @@ export function widget({ type, id, prompt, help, options, compact, frame }) {
   // The three facts a cold reader needs before the question: what this builds,
   // why the call is theirs, and (per option, in basis) what each choice changes.
   const frameHtml = frame
-    ? `<div class="sd-widget-frame"><p><strong>What this is:</strong> ${esc(frame.what)}</p><p><strong>Why you decide:</strong> ${esc(frame.why_you)}</p></div>`
+    ? `<div class="sd-widget-frame"><p><strong>What ships:</strong> ${esc(frame.what)}</p><p><strong>Why you decide:</strong> ${esc(frame.why_you)}</p></div>`
     : ''
 
   return [

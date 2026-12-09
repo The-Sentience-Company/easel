@@ -7,13 +7,12 @@ const words = (s) => strip(s).split(/\s+/).filter(Boolean)
 const POINTERS = /\b(see round \d+|as (?:we )?discussed|your round[- ]\d+ ruling|full (?:text|note): \/|section \d+[a-z]? of the (?:approved|earlier)|on the other board)\b/gi
 const RULES = {
   wall: 'Every paragraph takes the shape of what it is made of (authoring.md)',
-  shorthand: 'Gloss every internal name, the first time it appears (authoring.md)',
+  shorthand: 'Gloss every internal name (authoring.md)',
   pointer: 'Restate, never point (authoring.md)',
   label: 'A decision carries the basis for answering it — the label is two or three words (authoring.md)',
   formatting: 'Look at the page before announcing it',
-  prose: 'A long section carries a list, table, or block (review.md)',
-  block: 'Parallel or boxed content leaves the prose and takes a block: cards, callouts, or an island (review.md)',
-  table: 'One row per thing, not one per pair — a repeating first column is a cross product (authoring.md)',
+  prose: 'A long section carries a list, table, diagram, or block (review.md)',
+  table: 'One row per thing, not one per pair — a repeating first column is a cross product',
   frame: 'A decision carries what it builds, why the reader decides it, and what each option changes (authoring.md)',
   stack: 'Cards and callouts hold two or three short parallel things; dense or many boxes were stacked, and read better as prose or a table (review.md)',
   fold: 'A fold holds what backs one claim in the prose above it; the rest stays off the board (review.md)',
@@ -22,8 +21,7 @@ const RULES = {
 
 const ASK_OR_STATUS = /^(what i need from you|i need you to|ask:|approve\b|please (approve|review|decide|pick)|pick one|your call|one (decision|check|call|pick|question)\b|\d+ (decisions?|calls?|picks?|questions?)\b|sign off|round \d+\b|status:)/i
 
-const STRUCTURE = /<table|<ul|<ol|<pre|<details|sd-grid|sd-card|sd-callout|data-island/
-const BLOCK = /sd-grid|sd-callout|data-island/
+const STRUCTURE = /<table|<ul|<ol|<pre|<details|sd-grid|sd-card|sd-callout|data-island|sd-diagram[ "]/
 const TERM_TABLE = /<table\b[^>]*>\s*(?:<thead[^>]*>\s*)?<tr[^>]*>\s*<th[^>]*>\s*(?:terms?|words?|names?)\s*<\/th>[\s\S]*?<\/table>/gi
 
 export function readerChecks(html, { template } = {}) {
@@ -43,11 +41,7 @@ export function readerChecks(html, { template } = {}) {
     const heading = strip((m[1].match(/<h2[^>]*>([\s\S]*?)<\/h2>/) || ['', ''])[1])
     const w = words(m[1].replace(/<h2[^>]*>[\s\S]*?<\/h2>/, ' '))
     if (w.length > 250 && !STRUCTURE.test(m[1])) {
-      add('prose', `${w.length}-word section with no list, table, or block`, heading)
-    } else if (template === 'review' && w.length > 500 && !BLOCK.test(m[1])) {
-      // A table clears the 250-word bar; past 500 words a review section holds
-      // parallel or boxed content somewhere, and that takes a block.
-      add('block', `${w.length}-word section with no cards, callouts, or island`, heading)
+      add('prose', `${w.length}-word section with no list, table, diagram, or block`, heading)
     }
     // A fold's own prose past 250 words, or more of it folded than shown, is content moved out of
     // sight rather than cut. A fenced text and a table of terms are looked up, not read, so neither counts.
@@ -84,7 +78,7 @@ export function readerChecks(html, { template } = {}) {
     if ([...defined].some((d) => d.includes(t))) continue
     tokens.set(t, (tokens.get(t) ?? 0) + 1)
   }
-  if (tokens.size) add('shorthand', `${tokens.size} undefined token${tokens.size > 1 ? 's' : ''}`, [...tokens.keys()].slice(0, 8).join(', '))
+  if (tokens.size) add('shorthand', `${tokens.size} internal-looking name${tokens.size > 1 ? 's' : ''} in no table of terms`, [...tokens.keys()].slice(0, 8).join(', '))
 
   // Pointers.
   const pointers = [...strip(prose).matchAll(POINTERS)].map((m) => m[0])
@@ -94,7 +88,7 @@ export function readerChecks(html, { template } = {}) {
   // template required it, and other templates' decision widgets.
   const unframed = [...html.matchAll(/<div data-widget="decision"[^>]*data-widget-id="([^"]*)"[^>]*>([\s\S]*?)<div class="sd-widget-options"/g)]
     .filter((m) => !m[2].includes('sd-widget-frame')).map((m) => m[1])
-  if (unframed.length) add('frame', `${unframed.length} decision${unframed.length > 1 ? 's' : ''} without "What this is" and "Why you decide" lines`, unframed.slice(0, 5).join(', '))
+  if (unframed.length) add('frame', `${unframed.length} decision${unframed.length > 1 ? 's' : ''} without "What ships" and "Why you decide" lines`, unframed.slice(0, 5).join(', '))
 
   // The "What this is" block: a review board opened before the template required
   // it has none; one that opens on the ask or a status has it filled with the wrong thing.
@@ -110,19 +104,19 @@ export function readerChecks(html, { template } = {}) {
   }
 
   // Grids the template stacked because their boxes were dense or too many.
-  const stacked = (html.match(/class="sd-grid sd-grid-stack"/g) || []).length
+  const stacked = (prose.match(/class="sd-grid sd-grid-stack"/g) || []).length
   if (stacked) add('stack', `${stacked} block${stacked > 1 ? 's' : ''} of cards or callouts stacked into one column`, '')
 
-  // Labels: a button over five words.
+  // Labels: a button over three words.
   for (const m of html.matchAll(/<button[^>]*data-option="[^"]*"[^>]*>([\s\S]*?)<\/button>/g)) {
     const w = words(m[1])
-    if (w.length > 5) add('label', `${w.length}-word button`, w.slice(0, 8).join(' ') + ' …')
+    if (w.length > 3) add('label', `${w.length}-word button`, w.slice(0, 8).join(' ') + ' …')
   }
 
-  // Formatting bugs.
-  const escaped = (html.match(/&lt;(br|details|summary|b|i|p)\b/g) || []).length
-  if (escaped) add('formatting', `${escaped} html tag${escaped > 1 ? 's' : ''} printed as text`, (html.match(/&lt;[a-z]+[^&]{0,20}/) || [''])[0])
-  const placeholders = html.match(/\{[A-Z_]{2,}\}/g)
+  // Formatting bugs. A fence or a code span quotes its text, so a tag or a placeholder inside one is not a bug.
+  const escaped = (prose.match(/&lt;(br|details|summary|b|i|p)\b/g) || []).length
+  if (escaped) add('formatting', `${escaped} html tag${escaped > 1 ? 's' : ''} printed as text`, (prose.match(/&lt;[a-z]+[^&]{0,20}/) || [''])[0])
+  const placeholders = prose.match(/\{[A-Z_]{2,}\}/g)
   if (placeholders) add('formatting', `${placeholders.length} unfilled placeholder${placeholders.length > 1 ? 's' : ''}`, [...new Set(placeholders)].slice(0, 5).join(' '))
   const bare = [...strip(prose.replace(/<a\b[\s\S]*?<\/a>/g, ' ')).matchAll(/(?<![\w/])#\d{3,5}\b/g)].map((m) => m[0])
   if (bare.length) add('formatting', `${bare.length} PR number${bare.length > 1 ? 's' : ''} with no link`, [...new Set(bare)].slice(0, 6).join(' '))

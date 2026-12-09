@@ -425,7 +425,7 @@ describe('review', () => {
 
     test('renders what and why-you above the question, and the basis per option', () => {
       const html = review.render(board(framed({ id: 'd', question: 'Which?', options: ['a', 'b'] })))
-      assert.match(html, /<strong>What this is:<\/strong> what a person gets/)
+      assert.match(html, /<strong>What ships:<\/strong> what a person gets/)
       assert.match(html, /<strong>Why you decide:<\/strong> why the reader decides/)
       assert.ok(html.indexOf('sd-widget-frame') < html.indexOf('sd-widget-prompt'), 'the frame precedes the question')
       assert.match(html, /what a changes/)
