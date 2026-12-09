@@ -105,3 +105,36 @@ test('words already typed ride along under the ask, and a selection is kept as t
   assert.equal(queued[0].comment, `${text}\n\nwhich run was this`)
   assert.equal(queued[0].anchor.quote, 'a phrase to select')
 })
+
+test('noteButtons in config.json sets the asks: its text for a label, the built-in text where none is given', async () => {
+  for (const d of await drafts()) await api('DELETE', `/api/b/${key}/feedback/${d.id}`)
+  const builtIn = await pg.evaluate(() => {
+    document.querySelector('#three').click()
+    return document.querySelectorAll('.sf-popover-ask')[2].title
+  })
+  writeFileSync(join(DATA_DIR, 'config.json'), JSON.stringify({
+    noteButtons: [
+      { label: 'Explain this', text: '/explain' },
+      { label: 'Draw this' },
+      { label: 'Shorter', text: 'Cut this to half its length.' },
+      { label: 'No text and not built in' },
+      { text: 'no label' },
+    ],
+  }))
+  await pg.reload({ waitUntil: 'networkidle0' })
+  await pg.click('#one')
+  const asks = await pg.evaluate(() => [...document.querySelectorAll('.sf-popover-ask')].map((b) => [b.textContent, b.title]))
+  assert.deepEqual(asks, [['Explain this', '/explain'], ['Draw this', builtIn], ['Shorter', 'Cut this to half its length.']])
+  await (await pg.$$('.sf-popover-ask'))[0].click()
+  await pg.waitForSelector('#one .sf-marker')
+  assert.deepEqual((await drafts()).map((d) => d.comment), ['/explain'])
+
+  writeFileSync(join(DATA_DIR, 'config.json'), JSON.stringify({ noteButtons: [] }))
+  await pg.reload({ waitUntil: 'networkidle0' })
+  await pg.click('#two')
+  const row = await pg.evaluate(() => ({
+    asks: document.querySelectorAll('.sf-popover-ask').length,
+    height: document.querySelector('.sf-popover-asks').getBoundingClientRect().height,
+  }))
+  assert.deepEqual(row, { asks: 0, height: 0 }, 'an empty list must leave no row above the comment field')
+})

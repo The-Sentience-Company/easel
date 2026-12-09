@@ -555,3 +555,12 @@ test('end closes the board; publish on ended board is rejected', async () => {
   const pub = await api('POST', `/api/b/${key}/publish`, {})
   assert.equal(pub.status, 409)
 })
+
+test('a key written into config.json by hand survives the auto-open toggle', async () => {
+  const file = join(DATA_DIR, 'config.json')
+  const noteButtons = [{ label: 'Explain this', text: '/explain' }]
+  writeFileSync(file, JSON.stringify({ noteButtons }))
+  const { data } = await api('POST', '/api/config', { autoOpen: false })
+  assert.deepEqual(data, { noteButtons, autoOpen: false })
+  assert.deepEqual(JSON.parse(readFileSync(file, 'utf8')), data)
+})

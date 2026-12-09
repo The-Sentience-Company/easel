@@ -254,7 +254,8 @@ async function loadConfig() {
 }
 
 async function writeConfig(patch) {
-  const next = { ...configCache, ...patch }
+  // Read first: the file may hold keys written by hand since the cache was filled.
+  const next = { ...(await loadConfig()), ...patch }
   await writeFile(CONFIG_PATH, JSON.stringify(next, null, 2))
   configCache = next
   return next

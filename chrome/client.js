@@ -1438,6 +1438,16 @@ const POPOVER_ASKS = [
   ['Draw this', 'Draw this: show what is selected as a picture at that spot on the board: a flow diagram for steps between parts, a picture drawn to scale for a size or a position, a mock for a screen or a message.'],
 ]
 
+// `noteButtons` in config.json replaces the list; a built-in label given no text keeps its text above.
+let popoverAsks = POPOVER_ASKS
+api.get('/api/config').then(({ noteButtons }) => {
+  if (!Array.isArray(noteButtons)) return
+  const builtIn = new Map(POPOVER_ASKS)
+  popoverAsks = noteButtons
+    .map((b) => [b?.label, b?.text ?? builtIn.get(b?.label)])
+    .filter((ask) => ask.every((s) => typeof s === 'string' && s.trim()))
+}).catch(() => {})
+
 // `pin` ({x,y,quote}) skips text-selection anchoring: the anchor is a point
 // inside an island frame, not a range in this document.
 function openPopover(node, event, pin) {
@@ -1548,7 +1558,7 @@ function openPopover(node, event, pin) {
   cancelBtn.onclick = closePopover
   actions.append(attachBtn, picker, queueBtn, cancelBtn)
   const asks = el('div', 'sf-popover-asks')
-  for (const [label, text] of POPOVER_ASKS) {
+  for (const [label, text] of popoverAsks) {
     const ask = el('button', 'sf-popover-ask', label)
     ask.type = 'button'
     ask.title = text

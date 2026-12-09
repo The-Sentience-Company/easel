@@ -33,6 +33,20 @@ rm -rf ~/.easel        # or $EASEL_DATA_DIR — every board you ever published
 
 All three are read at install time; re-run `install.sh` to change one.
 
+**The note box's buttons.** The box that opens on a selection has three buttons: "Explain this", "Show the evidence" and "Draw this". A click queues a note whose text is the button's own, so the agent listening on the board reads the ask itself. To set your own, list them under `noteButtons` in `config.json` in the data directory (`~/.easel/config.json`):
+
+```json
+{
+  "noteButtons": [
+    { "label": "Explain this", "text": "/explain" },
+    { "label": "Show the evidence" },
+    { "label": "Draw this" }
+  ]
+}
+```
+
+The list replaces the built-in three, in its order. `label` is what the button says and `text` is the note it sends. A built-in label given no `text` keeps easel's text for it (the `POPOVER_ASKS` list in `chrome/client.js`; a button's tooltip shows its text). An entry with no label, or with no text under a label that is not built in, is left out, and an empty list shows no buttons. A board reads the file when its page loads, so a change shows after a reload of the page; nothing is restarted.
+
 ### Editing easel itself — what needs a restart
 
 **`chrome/easel.css` is live on save.** It is read from disk per request, so a style change shows up on the next page load.

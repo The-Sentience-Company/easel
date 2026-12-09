@@ -1879,6 +1879,7 @@ button.sf-chat-submit {
   overflow-wrap: anywhere;
 }
 .sf-popover-asks { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 9px; }
+.sf-popover-asks:empty { display: none; }
 /* The id outranks `#sf-chrome button { font: inherit }`, so the three fit on one row. */
 #sf-chrome button.sf-popover-ask {
   border: 1px solid var(--border);

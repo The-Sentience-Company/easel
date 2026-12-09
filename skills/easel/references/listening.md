@@ -37,7 +37,7 @@ An annotation with `images` carries screenshots the reader pasted into the comme
 
 ## Notes sent by a button
 
-The note box offers three buttons: "Explain this", "Show the evidence" and "Draw this". A click queues an ordinary annotation whose `comment` is that button's instruction, so the ask reaches you in full with nothing to look up; words the reader typed themselves follow it after a blank line.
+The note box has a row of buttons above its comment field: "Explain this", "Show the evidence" and "Draw this", or the ones a setup lists under `noteButtons` in its `config.json`. A click queues an ordinary annotation whose `comment` is that button's text; words the reader typed themselves follow it after a blank line. Act on the `comment` as if the reader had typed it. A built-in button's text is the whole instruction; a setup's own button can send a short text that the setup's rules define, such as the name of a skill.
 
 ## Chip IDs — how to refer to feedback
 
