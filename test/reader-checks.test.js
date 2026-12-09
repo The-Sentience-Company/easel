@@ -161,6 +161,13 @@ describe('formatting', () => {
     assert.match(findings[0].detail, /PR number/)
   })
 
+  test('a tag, a placeholder or a stacked-grid class quoted inside a fence or a code span is not flagged', () => {
+    const fence = '<pre><code>-    ? `&lt;p&gt;&lt;b&gt;x&lt;/b&gt;&lt;/p&gt;` {TICKET_ID}\n const n = html.match(/class="sd-grid sd-grid-stack"/g)</code></pre>'
+    const html = `<p>The diff:</p>${fence}<p>Write <code>&lt;br/&gt;</code> in a label.</p>`
+    assert.deepEqual(readerChecks(html).filter((f) => f.type === 'formatting' || f.type === 'stack'), [])
+    assert.equal(readerChecks(html + '<p>Use &lt;br here.</p>').filter((f) => f.type === 'formatting').length, 1)
+  })
+
   test('linked PR number is not flagged', () => {
     const html = '<p>See <a href="https://github.com/org/repo/pull/6485">#6485</a> for details.</p>'
     assert.equal(readerChecks(html).filter((f) => f.type === 'formatting').length, 0)

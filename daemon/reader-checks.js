@@ -104,7 +104,7 @@ export function readerChecks(html, { template } = {}) {
   }
 
   // Grids the template stacked because their boxes were dense or too many.
-  const stacked = (html.match(/class="sd-grid sd-grid-stack"/g) || []).length
+  const stacked = (prose.match(/class="sd-grid sd-grid-stack"/g) || []).length
   if (stacked) add('stack', `${stacked} block${stacked > 1 ? 's' : ''} of cards or callouts stacked into one column`, '')
 
   // Labels: a button over three words.
@@ -113,10 +113,10 @@ export function readerChecks(html, { template } = {}) {
     if (w.length > 3) add('label', `${w.length}-word button`, w.slice(0, 8).join(' ') + ' …')
   }
 
-  // Formatting bugs.
-  const escaped = (html.match(/&lt;(br|details|summary|b|i|p)\b/g) || []).length
-  if (escaped) add('formatting', `${escaped} html tag${escaped > 1 ? 's' : ''} printed as text`, (html.match(/&lt;[a-z]+[^&]{0,20}/) || [''])[0])
-  const placeholders = html.match(/\{[A-Z_]{2,}\}/g)
+  // Formatting bugs. A fence or a code span quotes its text, so a tag or a placeholder inside one is not a bug.
+  const escaped = (prose.match(/&lt;(br|details|summary|b|i|p)\b/g) || []).length
+  if (escaped) add('formatting', `${escaped} html tag${escaped > 1 ? 's' : ''} printed as text`, (prose.match(/&lt;[a-z]+[^&]{0,20}/) || [''])[0])
+  const placeholders = prose.match(/\{[A-Z_]{2,}\}/g)
   if (placeholders) add('formatting', `${placeholders.length} unfilled placeholder${placeholders.length > 1 ? 's' : ''}`, [...new Set(placeholders)].slice(0, 5).join(' '))
   const bare = [...strip(prose.replace(/<a\b[\s\S]*?<\/a>/g, ' ')).matchAll(/(?<![\w/])#\d{3,5}\b/g)].map((m) => m[0])
   if (bare.length) add('formatting', `${bare.length} PR number${bare.length > 1 ? 's' : ''} with no link`, [...new Set(bare)].slice(0, 6).join(' '))
