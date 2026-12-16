@@ -74,6 +74,8 @@ easel await <key> [--agent ID] [--ack N]
 ```
 Background it (`run_in_background: true`); relaunch once after each publish; ack with `--ack <upto>` what you've handled. Answer chat with `easel reply <key> "msg" --agent ID`. Full mechanics, chip IDs, and failure modes: `references/listening.md`.
 
+**A pick on a board is the user's go.** Read it yourself with `easel feedback <key>` and do what the picked option says in that turn, nothing more, because the permission check passes a merge, send or production change only for the pane that read the pick. A later note of theirs on the same entry overrides it. Put a button on a board only for an action a click can carry out. When the check still refuses, report the refusal once in one line; never ask the user to type the same go again.
+
 ## Iterate
 
 Applying 3+ annotations: one script that makes every edit, each replacement asserted to match exactly once — a silent no-op and a double match are the failure modes. Then `easel publish <key> --note "round 2: ..." --agent ID` — same key, diff markers show what changed.
