@@ -1374,6 +1374,40 @@ describe('queue', () => {
     const buttonsPos = card.indexOf('sd-widget-options')
     assert.ok(basisPos < buttonsPos, 'basis list must appear above the buttons')
   })
+
+  test('backlog renders folded under the open asks, one Build this button per row', async () => {
+    const data = await base()
+    data.backlog = [
+      { id: 'dark-mode', title: 'Dark mode for boards', source: 'agent idea, 18 Oct' },
+      { id: 'csv-export', title: 'Export feedback as CSV', source: 'you said backlog' },
+    ]
+    const html = queue.render(data)
+    const at = html.indexOf('<summary>Backlog (parked) <span class="sd-count">2</span></summary>')
+    assert.ok(at > html.indexOf('Waiting on you') && at < html.indexOf('<summary>Answered'), 'backlog sits between open and answered')
+    assert.ok(html.lastIndexOf('<details class="sd-collapse">', at) > html.indexOf('Waiting on you'), 'backlog must be inside a closed details block')
+    const section = html.slice(at, html.indexOf('</details>', at))
+    assert.match(section, /Dark mode for boards/)
+    assert.match(section, /you said backlog/)
+    for (const id of ['backlog-dark-mode', 'backlog-csv-export']) {
+      assert.ok(section.includes(`data-widget-id="${id}"`), `${id} widget missing`)
+    }
+    assert.equal([...section.matchAll(/<button type="button" data-option="build">Build this<\/button>/g)].length, 2)
+  })
+
+  test('an empty or missing backlog renders nothing', async () => {
+    const data = await base()
+    assert.doesNotMatch(queue.render(data), /Backlog/)
+    data.backlog = []
+    assert.doesNotMatch(queue.render(data), /Backlog/)
+  })
+
+  test('backlog rows are validated and their ids must be unique', async () => {
+    const data = await base()
+    data.backlog = [{ id: 'x', title: 'An idea' }]
+    assert.throws(() => queue.render(data), /backlog\[0\]\.source/)
+    data.backlog = [{ id: 'x', title: 'An idea', source: 'a' }, { id: 'x', title: 'Another', source: 'b' }]
+    assert.throws(() => queue.render(data), /duplicate widget id "backlog-x"/)
+  })
 })
 
 describe('replay', () => {

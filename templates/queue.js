@@ -1,5 +1,5 @@
 /* queue template — per-campaign decision queue: open asks with vote widgets,
-   review stamps, and open PRs in merge-dependency order. */
+   parked backlog ideas, review stamps, and open PRs in merge-dependency order. */
 
 import { esc, attr, markdown, inline, widget, badge, table, makeIdGuard, requireObject, requireArray, requireString, fail } from './_html.js'
 
@@ -132,6 +132,18 @@ function boardRows(boards) {
   })
 }
 
+function backlogRows(backlog, uniqueId) {
+  return backlog.map((b, i) => {
+    requireObject(b, `queue.backlog[${i}]`)
+    const path = `queue.backlog[${i}]`
+    const id = requireString(b.id, `${path}.id`)
+    const title = requireString(b.title, `${path}.title`)
+    const source = requireString(b.source, `${path}.source`)
+    const build = widget({ type: 'decision', id: uniqueId(`backlog-${id}`, `${path}.id`), options: [{ value: 'build', label: 'Build this' }] })
+    return [esc(title), esc(source), build]
+  })
+}
+
 function prRows(prs, uniqueId) {
   return prs.map((p, i) => {
     requireObject(p, `queue.open_prs[${i}]`)
@@ -153,6 +165,7 @@ export function render(data) {
   const stamps = requireArray(data.review_stamps ?? [], 'queue.review_stamps')
   const prs = requireArray(data.open_prs ?? [], 'queue.open_prs')
   const boards = requireArray(data.boards ?? [], 'queue.boards')
+  const backlog = requireArray(data.backlog ?? [], 'queue.backlog')
   const uniqueId = makeIdGuard('queue')
 
   const open = entries.filter((e) => e.status === 'open')
@@ -166,6 +179,17 @@ export function render(data) {
       : '<p class="sd-muted">Nothing waiting.</p>',
     '</section>',
   ].join('\n')
+
+  const backlogHtml = backlog.length
+    ? [
+        '<section class="sd-section">',
+        '<details class="sd-collapse">',
+        `<summary>Backlog (parked) <span class="sd-count">${backlog.length}</span></summary>`,
+        `<div class="sd-collapse-body">${table(['Idea', 'Where it came from', 'Build'], backlogRows(backlog, uniqueId))}</div>`,
+        '</details>',
+        '</section>',
+      ].join('\n')
+    : ''
 
   const answeredHtml = answered.length
     ? [
@@ -208,6 +232,7 @@ export function render(data) {
   return [
     `<h1>Decision queue — ${esc(campaign)}</h1>`,
     openHtml,
+    backlogHtml,
     answeredHtml,
     stampsHtml,
     prsHtml,
