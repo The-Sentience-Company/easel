@@ -1,6 +1,6 @@
 # queue template
 
-One board per campaign: a thin list of the decisions waiting for the user, nothing else. A card is one question, the options with what each one causes, the recommended one marked, and a link to the board that orients the reader — written by the agent that did the work, not relayed by the one filing the card. Open asks render first, then a table of what the user has reviewed vs. what changed since, then the campaign's open PRs in merge order.
+One board per campaign: a thin list of the decisions waiting for the user, nothing else. A card is one question, the options with what each one causes, the recommended one marked, and a link to the board that orients the reader — written by the agent that did the work, not relayed by the one filing the card. Open asks render first, then the campaign's parked backlog folded away, then a table of what the user has reviewed vs. what changed since, then the campaign's open PRs in merge order.
 
 **The card is not the place for the context.** When the ask comes from another agent, that agent publishes its own board (a `review` board with the design, the evidence, the diff) and the card carries it as `read_first`. A `context_link` to a ticket or a PR can ride along; it does not orient anyone. A card whose `body` runs past a few sentences is a relay that should have been a board.
 
@@ -34,6 +34,11 @@ The board is orchestrator-owned: one writer edits the data file and republishes;
     "filed_at": "ISO-8601 string",   // required
     "status": "open|answered"        // required
   }],
+  "backlog": [{                      // optional — parked ideas, folded under the open asks
+    "id": "string",                  // required, unique within the backlog — the widget id is "backlog-<id>"
+    "title": "string",               // required — what the idea is
+    "source": "string"               // required, free text — where it came from: "agent idea, 18 Oct", "you said backlog"
+  }],
   "review_stamps": [{                // optional
     "artifact": "string",
     "last_reviewed_version": "string",
@@ -66,6 +71,8 @@ Three more shapes throw on an open entry, because a printed warning was not enou
 - Each open entry carries `<time data-live-age datetime="...">` — the chrome recomputes "waiting 2h" from `filed_at` every 30s, so a long-open tab never shows a stale age.
 - A `review_stamps` row whose versions differ gets a warning badge; matching versions get "current".
 - Empty sections vanish; an empty `entries` list renders "Nothing waiting." — so a freshly seeded board (`{"campaign": "...", "entries": [], "review_stamps": [], "open_prs": []}`) publishes cleanly at wiring time.
+
+`backlog` renders as a "Backlog (parked)" section right under the open asks, folded shut in an `sd-collapse` details block, one row per idea with its source and a **Build this** button (widget id `backlog-<id>`, single option `build`). An empty or missing `backlog` renders nothing. A click queues ordinary draft feedback; the listener receives `widgetId: "backlog-<id>", value: "build"`, dispatches the work, and drops the row (or files it as an entry) before republishing.
 
 Each open-PR row renders a **Mark merged** button (widget id `pr-<number>`, single option `merged`). A click queues it as ordinary draft feedback; the listener receives `widgetId: "pr-<number>", value: "merged"` and updates the data file (drop or restate the row) before republishing.
 
