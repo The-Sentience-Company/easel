@@ -657,7 +657,8 @@ function render() {
   if (!rebuild) clearAnnotations()
   // Assigns the marker ids the queue rows label themselves with, so it runs first.
   markAnnotated(roundFeedback)
-  renderQueue(roundFeedback)
+  // Send delivers every unsent draft whatever its round, so the tray lists them all.
+  renderQueue(d.feedback.filter((i) => i.state === 'draft' || roundFeedback.includes(i)))
   renderChat(d.chat)
   renderAudit(d.audit)
   resolveGate(d.audit)
@@ -754,7 +755,8 @@ function markPriorVerdicts(d) {
   const onScreen = state.viewingRound ?? d.currentRound.seq
   const prior = new Map()
   for (const item of d.feedback) {
-    if (item.kind !== 'widget' || item.round == null || item.round >= onScreen) continue
+    // An unsent draft is not a verdict; it waits in the Send tray instead.
+    if (item.kind !== 'widget' || item.state === 'draft' || item.round == null || item.round >= onScreen) continue
     const seen = prior.get(item.widgetId)
     if (!seen || item.round > seen.round || (item.round === seen.round && item.id > seen.id)) prior.set(item.widgetId, item)
   }
