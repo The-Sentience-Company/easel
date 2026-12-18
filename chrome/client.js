@@ -1430,6 +1430,7 @@ function placePopover(node, event) {
 }
 
 const POPOVER_FOCUSABLE = 'textarea, input, select, a[href], [contenteditable]:not([contenteditable="false"])'
+const POPOVER_SELECTABLE = '.sf-popover-excerpt, .sf-draft-comment'
 
 // A click queues the button's text as the note itself, so an agent needs nothing installed to act on it.
 const POPOVER_ASKS = [
@@ -1569,11 +1570,12 @@ function openPopover(node, event, pin) {
   // Dictation pastes into whatever holds focus; a click on the pop-up's body or
   // buttons must not blur the comment box. Buttons still get their click.
   popover.addEventListener('mousedown', (e) => {
-    if (!e.target.closest(`${POPOVER_FOCUSABLE}, .sf-popover-excerpt`)) e.preventDefault()
+    if (!e.target.closest(`${POPOVER_FOCUSABLE}, ${POPOVER_SELECTABLE}`)) e.preventDefault()
   })
-  // The excerpt stays selectable and scrollable, so it refocuses on a plain click instead.
-  excerpt.addEventListener('click', () => {
-    if (window.getSelection()?.isCollapsed !== false) textarea.focus()
+  // The excerpt and queued notes stay selectable and scrollable, so they refocus on a plain click instead.
+  // A click that clears a selection still sees it here; the browser collapses it just after.
+  popover.addEventListener('click', (e) => {
+    if (e.target.closest(POPOVER_SELECTABLE)) setTimeout(() => window.getSelection()?.isCollapsed !== false && textarea.focus())
   })
   CHROME.appendChild(popover)
   placePopover(popover, event)
