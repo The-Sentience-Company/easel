@@ -177,6 +177,47 @@ test('clicking an element with a queued note opens a focused comment box under t
   await pg.waitForFunction(() => !document.querySelector('.noted .sf-marker'))
 })
 
+test('a queued note can be selected and copied, and a plain click on it keeps the comment box focused', async () => {
+  const notes = ['first queued note', 'second queued note']
+  for (const note of notes) {
+    await pg.click('.noted')
+    await pg.type('.sf-popover-text', note)
+    await pg.click('.sf-popover-queue')
+    await pg.waitForFunction((n) => document.querySelector('.noted .sf-marker')?.title.includes(n), {}, note)
+  }
+  for (const count of [2, 1]) {
+    await pg.click('.noted')
+    const rows = await pg.$$('.sf-draft-comment')
+    const texts = await Promise.all(rows.map((row) => row.evaluate((n) => n.textContent)))
+    assert.equal(rows.length, count)
+    assert.ok(texts.every((t) => notes.includes(t)), `rows read ${texts}`)
+    for (const [i, row] of rows.entries()) {
+      const b = await row.boundingBox()
+      await pg.mouse.move(b.x + 1, b.y + b.height / 2)
+      await pg.mouse.down()
+      await pg.mouse.move(b.x + b.width - 1, b.y + b.height / 2, { steps: 5 })
+      await pg.mouse.up()
+      assert.equal(await pg.evaluate(() => window.getSelection().toString().trim()), texts[i], `with ${count} notes, row ${i}`)
+      const copied = await pg.evaluate(() => {
+        let text = null
+        document.addEventListener('copy', () => (text = window.getSelection().toString()), { once: true })
+        document.execCommand('copy')
+        return text
+      })
+      assert.equal(copied?.trim(), texts[i], `copy with ${count} notes, row ${i}`)
+    }
+    // The click that clears the selection gives the focus back once the selection is gone.
+    await pg.click('.sf-draft-comment')
+    await pg.waitForFunction(() => document.activeElement?.className === 'sf-popover-text', { timeout: 2000 })
+      .catch(() => {})
+    assert.equal(await focused(), 'sf-popover-text', `a plain click on a note with ${count} notes`)
+    assert.equal(await insertLands(), 'dictated')
+    await pg.click('.sf-draft-remove')
+    await pg.waitForFunction(() => !document.querySelector('.sf-popover'))
+  }
+  await pg.waitForFunction(() => !document.querySelector('.noted .sf-marker'))
+})
+
 // A real Cmd+V: the text goes on the clipboard through a copy, then the paste command.
 async function realPaste(text, { swapClipboardMidPaste = false } = {}) {
   const cdp = await pg.target().createCDPSession()
