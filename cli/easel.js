@@ -198,6 +198,7 @@ const commands = {
     // Identify the publisher so the daemon drops their own parked listener in-turn.
     const agent = values.agent || process.env.CLAUDE_SESSION_ID || null
     const data = await call('POST', `/api/b/${key}/publish`, { note: values.note, agent, amend: values.amend })
+    setPaneBoard(`${BASE}/b/${key}`)
     output(data, values.json, (d) => (d.unchanged
       ? `nothing to publish — the source renders identical to round ${d.round}; write your changes to the registered path first (\`easel status ${key}\`)`
       : `${d.amended ? 'amended' : 'published'} round ${d.round}`) +
