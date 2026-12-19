@@ -49,6 +49,13 @@ The board is orchestrator-owned: one writer edits the data file and republishes;
     "url": "string",
     "note": "string"                 // optional — what the board holds
   }],
+  "cards": [{                        // optional — every card in the campaign; renders last as "Campaign status"
+    "title": "string",               // required
+    "status": "string",              // required — its own column, as a badge (ready/merged green, hold amber)
+    "note": "string",                // optional — what the card does
+    "url": "string"                  // optional — links the title (the PR once one exists)
+  }],
+  "cards_summary": "string",         // optional — one line above the cards table (counts)
   "open_prs": [{                     // optional; array order is merge order
     "number": 123,
     "url": "string",

@@ -173,6 +173,19 @@ function prRows(prs, uniqueId) {
   })
 }
 
+function cardRows(cards) {
+  return cards.map((c, i) => {
+    const path = `queue.cards[${i}]`
+    requireObject(c, path)
+    const title = requireString(c.title, `${path}.title`)
+    const status = requireString(c.status, `${path}.status`)
+    if (c.url !== undefined) requireString(c.url, `${path}.url`)
+    if (c.note !== undefined) requireString(c.note, `${path}.note`)
+    const tone = /merged|ready/i.test(status) && !/hold/i.test(status) ? 'success' : /hold|blocked/i.test(status) ? 'warning' : 'info'
+    return [c.url ? `<a href="${attr(c.url)}">${esc(title)}</a>` : esc(title), badge(status, tone), c.note ? esc(c.note) : '—']
+  })
+}
+
 export function render(data) {
   requireObject(data, 'queue')
   const campaign = requireString(data.campaign, 'queue.campaign')
@@ -181,6 +194,7 @@ export function render(data) {
   const prs = requireArray(data.open_prs ?? [], 'queue.open_prs')
   const boards = requireArray(data.boards ?? [], 'queue.boards')
   const backlog = requireArray(data.backlog ?? [], 'queue.backlog')
+  const cards = requireArray(data.cards ?? [], 'queue.cards')
   const uniqueId = makeIdGuard('queue')
 
   const open = entries.filter((e) => e.status === 'open')
@@ -244,6 +258,16 @@ export function render(data) {
       ].join('\n')
     : ''
 
+  const cardsHtml = cards.length
+    ? [
+        '<section class="sd-section">',
+        `<h2>Campaign status <span class="sd-count">${cards.length}</span></h2>`,
+        data.cards_summary ? `<p>${esc(requireString(data.cards_summary, 'queue.cards_summary'))}</p>` : '',
+        table(['Card', 'Status', 'What it does'], cardRows(cards)),
+        '</section>',
+      ].filter(Boolean).join('\n')
+    : ''
+
   return [
     `<h1>Decision queue — ${esc(campaign)}</h1>`,
     openHtml,
@@ -252,5 +276,6 @@ export function render(data) {
     stampsHtml,
     prsHtml,
     boardsHtml,
+    cardsHtml,
   ].filter(Boolean).join('\n')
 }
