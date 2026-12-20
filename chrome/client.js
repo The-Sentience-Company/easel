@@ -752,6 +752,8 @@ function openLinkedPick() {
 // cert-style eval never re-fights orientation against an unmarked page.
 function markPriorVerdicts(d) {
   CONTENT.querySelectorAll('.sf-prior').forEach((n) => n.remove())
+  // A queue entry still listed waits on the reader, so an earlier press would read as answered.
+  if (d.board.template === 'queue') return
   const onScreen = state.viewingRound ?? d.currentRound.seq
   const prior = new Map()
   for (const item of d.feedback) {
