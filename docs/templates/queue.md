@@ -79,4 +79,4 @@ Each open-PR row renders two buttons on one widget (id `pr-<number>`) in the **M
 
 ## Answer flow
 
-Votes ride the standard widget protocol: a click queues a draft, Send delivers it, and `easel await <key> --agent <id>` returns it with `widgetId` = the entry id. The listener routes the answer to the pane that asked, flips the entry's `status` to `answered` in the data file, and republishes.
+Votes ride the standard widget protocol: a click queues a draft, Send delivers it, and `easel await <key> --agent <id>` returns it with `widgetId` = the entry id. The listener routes the answer to the pane that asked, deletes the entry from the data file, and republishes: the queue lists what waits on the reader, and the pane that asked keeps the record of the answer.
