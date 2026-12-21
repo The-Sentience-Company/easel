@@ -75,7 +75,7 @@ Three more shapes throw on an open entry, because a printed warning was not enou
 
 `backlog` renders as a "Backlog (parked)" section right under the open asks, folded shut in an `sd-collapse` details block, one row per idea with its source and a **Build this** button (widget id `backlog-<id>`, single option `build`). An empty or missing `backlog` renders nothing. A click queues ordinary draft feedback; the listener receives `widgetId: "backlog-<id>", value: "build"`, dispatches the work, and drops the row (or files it as an entry) before republishing.
 
-Each open-PR row renders a **Mark merged** button (widget id `pr-<number>`, single option `merged`). A click queues it as ordinary draft feedback; the listener receives `widgetId: "pr-<number>", value: "merged"` and updates the data file (drop or restate the row) before republishing.
+Each open-PR row renders two buttons on one widget (id `pr-<number>`) in the **Merge** column: **Merge for me** (value `merge`) and **I merged it** (value `merged`). A click queues it as ordinary draft feedback; the listener receives `widgetId: "pr-<number>"` with that value. On `merged` the reader has merged it already: update the data file (drop or restate the row) before republishing. On `merge` the reader asks the listener to merge it, and the click is the go (the skill's "a pick on a board is the user's go"): the listener merges it or puts it in the merge queue in that turn, restates the row as queued while it waits, and drops the row once it is merged. If the listener will not or cannot merge (its checks are not green, or the campaign it serves does not let it), it keeps the row and tells the reader why in one line.
 
 ## Answer flow
 

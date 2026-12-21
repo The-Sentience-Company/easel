@@ -1284,14 +1284,20 @@ describe('queue', () => {
     assert.doesNotMatch(html, /Review stamps|Open PRs|Project boards/)
   })
 
-  test('each open PR row carries a mark-merged widget', async () => {
+  test('each open PR row offers Merge for me, then I merged it, on one widget', async () => {
     const html = queue.render(await base())
     const section = html.slice(html.indexOf('Open PRs'))
-    assert.match(section, /<th>Mark merged<\/th>/)
-    for (const id of ['pr-4799', 'pr-4801']) {
-      assert.ok(section.includes(`data-widget-id="${id}"`), `${id} widget missing`)
+    assert.match(section, /<th>Merge<\/th>/)
+    const rows = section.slice(0, section.indexOf('</table>')).split('<tr>').slice(2)
+    assert.equal(rows.length, 2)
+    for (const [i, id] of ['pr-4799', 'pr-4801'].entries()) {
+      assert.equal(rows[i].split('data-widget-id=').length - 1, 1, `${id} row must hold one widget`)
+      assert.ok(rows[i].includes(`data-widget-id="${id}"`), `${id} widget missing`)
+      const merge = rows[i].indexOf('data-option="merge">Merge for me</button>')
+      const merged = rows[i].indexOf('data-option="merged">I merged it</button>')
+      assert.ok(merge !== -1 && merged !== -1, `${id} needs both buttons`)
+      assert.ok(merge < merged, `${id}: Merge for me comes first`)
     }
-    assert.match(section, /data-option="merged"/)
   })
 
   test('a PR number colliding with an entry id throws', async () => {
