@@ -155,6 +155,22 @@ export function blankBakedDiagrams(html) {
   return serialize(tree)
 }
 
+/** Drops data-item-print and data-item-since where they are attributes of an element;
+    text that quotes one is content and stays. */
+export function dropItemStamps(html) {
+  if (!html.includes('data-item-')) return html
+  const tree = parseFragment(html)
+  const walk = (node) => {
+    for (const child of node.childNodes ?? []) {
+      if (!isElement(child)) continue
+      child.attrs = child.attrs.filter((a) => a.name !== 'data-item-print' && a.name !== 'data-item-since')
+      walk(child)
+    }
+  }
+  walk(tree)
+  return serialize(tree)
+}
+
 // Serialized shape of a node minus data-sid and the item stamps, for attribute-change detection:
 // a reworded item already marks its changed text, so its buttons are not marked as well.
 function shapeOf(block) {

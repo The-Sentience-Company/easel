@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { annotateAndDiff, blankBakedDiagrams, contextForSid, excerptForSid } from '../daemon/differ.js'
+import { annotateAndDiff, blankBakedDiagrams, contextForSid, dropItemStamps, excerptForSid } from '../daemon/differ.js'
 
 const sidOf = (html, marker) => html.match(new RegExp(`data-sid="(s-[0-9a-f]+)"[^>]*>${marker}`))?.[1]
 
@@ -490,5 +490,11 @@ describe('item stamps: the round an item last changed on', () => {
     const r1 = annotateAndDiff(item('a', 'p1', 'Merge it'), null, 1)
     const r2 = annotateAndDiff(item('a', 'p2', 'Merge it today'), r1.html, 2)
     assert.deepEqual(r2.diff.modified, [sidOf(r2.html, 'Merge it today')])
+  })
+
+  test('dropItemStamps takes the stamps off elements and leaves text that quotes one', () => {
+    const quoted = '<p>The daemon writes <code>data-item-since="1"</code> on the widget.</p>'
+    const widget = (stamps) => `<div data-widget="decision" data-widget-id="a"${stamps}><button data-option="yes">Yes</button></div>`
+    assert.equal(dropItemStamps(quoted + widget(' data-item-print="p1" data-item-since="3"')), quoted + widget(''))
   })
 })

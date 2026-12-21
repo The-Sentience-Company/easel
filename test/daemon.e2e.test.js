@@ -338,6 +338,37 @@ test('a change confined to hand-authored svg publishes a real round', async () =
   assert.match(state.currentRound.html, /fill="green"/, 'the reader sees the new graphic')
 })
 
+test('a change confined to text that quotes an item stamp publishes a real round', async () => {
+  const src = join(DATA_DIR, 'quoted-stamp.html')
+  const notes = (round) => `<h1>Notes</h1><p>The daemon writes <code>data-item-since="${round}"</code> on the widget.</p>`
+  writeFileSync(src, notes(1))
+  const opened = (await api('POST', '/api/open', { file: src })).data
+
+  writeFileSync(src, notes(2))
+  const { data } = await api('POST', `/api/b/${opened.key}/publish`, { note: 'the quoted round moved' })
+  assert.notEqual(data.unchanged, true, 'quoted text is content')
+  assert.equal(data.round, 2, 'it gets its own round')
+
+  const state = (await api('GET', `/api/b/${opened.key}/state`)).data
+  assert.match(state.currentRound.html, /<code>data-item-since="2"<\/code>/, 'the reader sees the new text')
+})
+
+test('a queue row rewritten with nothing visible changed is a no-op, not a phantom round', async () => {
+  const src = join(DATA_DIR, 'queue-print.json')
+  const queue = (blockedBy) => JSON.stringify({
+    campaign: 'c',
+    entries: [],
+    open_prs: [{ number: 7, url: 'https://example.com/pr/7', title: 'READY', blocked_by: blockedBy }],
+  })
+  writeFileSync(src, queue(5))
+  const opened = (await api('POST', '/api/open', { template: 'queue', data: src })).data
+
+  writeFileSync(src, queue('5'))
+  const { data } = await api('POST', `/api/b/${opened.key}/publish`, { note: 'round 2?' })
+  assert.equal(data.unchanged, true, 'the row reads the same, so nothing shipped')
+  assert.equal(data.round, 1, 'the round it points at is the one already published')
+})
+
 test('await without ack re-delivers the same batch verbatim; ack stops re-delivery', async () => {
   await api('POST', `/api/b/${key}/widget`, { clientId: 'c1', widgetId: 'w1', value: 'yes' })
   await api('POST', `/api/b/${key}/send`, { clientId: 'c1' })

@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url'
 import { HttpError, readBody } from './body.js'
 import { createStore } from './store.js'
 import { now, DATA_DIR } from './db.js'
-import { anchorForSid, annotateAndDiff, blankBakedDiagrams, extractIslands } from './differ.js'
+import { anchorForSid, annotateAndDiff, blankBakedDiagrams, dropItemStamps, extractIslands } from './differ.js'
 import { markdown } from '../templates/_html.js'
 import { ROUTES } from './routes.js'
 import { readerChecks, sinceLast } from './reader-checks.js'
@@ -461,7 +461,7 @@ function unwatchBoard(key) {
 
 // Equality vs the last round ignores baked diagram bodies and the item stamps; hand-authored
 // svg is content, so a graphic-only edit still publishes.
-const stableHtml = (html) => blankBakedDiagrams(html).replace(/\s*data-item-(?:print|since)="[^"]*"/g, '')
+const stableHtml = (html) => dropItemStamps(blankBakedDiagrams(html))
 
 async function rebuildWip(key) {
   const board = store.board(key)
