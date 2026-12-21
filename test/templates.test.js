@@ -1115,6 +1115,20 @@ describe('queue', () => {
     assert.ok(html.includes('needs your review'), 'answered entry text must still render')
   })
 
+  test('every queue widget carries a print of what its item shows, steady across renders', async () => {
+    const prints = (html) => Object.fromEntries([...html.matchAll(/data-widget-id="([^"]+)" data-item-print="([0-9a-f]{12})"/g)].map((m) => [m[1], m[2]]))
+    const data = await base()
+    const first = prints(queue.render(data))
+    assert.deepEqual(Object.keys(first), ['design-note-extraction-table', 'merge-order-4801', 'pr-4799', 'pr-4801'])
+    assert.deepEqual(prints(queue.render(data)), first, 'the waiting age is not part of the print')
+
+    data.entries.find((e) => e.id === 'merge-order-4801').question += ' Or hold it?'
+    data.open_prs[0].title += ' (rebased)'
+    const second = prints(queue.render(data))
+    const changed = Object.keys(first).filter((id) => first[id] !== second[id])
+    assert.deepEqual(changed, ['merge-order-4801', `pr-${data.open_prs[0].number}`])
+  })
+
   test('answered entries sit inside a collapsed details block', async () => {
     const html = queue.render(await base())
     const answered = html.slice(html.indexOf('<details class="sd-collapse">'))

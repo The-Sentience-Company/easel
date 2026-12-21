@@ -451,3 +451,44 @@ describe('tab panels are layout, not content', () => {
     assert.deepEqual([r2.diff.added, r2.diff.modified, r2.diff.moved, r2.diff.removed], [[], [], [], []])
   })
 })
+
+describe('item stamps: the round an item last changed on', () => {
+  const item = (id, print, words) => `<div class="sd-card"><p>${words}</p><div data-widget="decision" data-widget-id="${id}" data-item-print="${print}"><div class="sd-widget-options"><button data-option="yes">Yes</button></div></div></div>`
+  const sinceOf = (html, id) => html.match(new RegExp(`data-widget-id="${id}"[^>]*data-item-since="(\\d+)"`))?.[1]
+
+  test('round 1 stamps every printed widget with round 1', () => {
+    const { html } = annotateAndDiff(item('a', 'p1', 'Merge it'))
+    assert.equal(sinceOf(html, 'a'), '1')
+  })
+
+  test('an unchanged print keeps its round while a changed one takes the new round', () => {
+    const r1 = annotateAndDiff(item('a', 'p1', 'Merge it') + item('b', 'q1', 'Ship it'), null, 1)
+    const r2 = annotateAndDiff(item('a', 'p1', 'Merge it') + item('b', 'q2', 'Ship it now'), r1.html, 2)
+    const r3 = annotateAndDiff(item('a', 'p1', 'Merge it') + item('b', 'q2', 'Ship it now'), r2.html, 3)
+    assert.deepEqual([sinceOf(r3.html, 'a'), sinceOf(r3.html, 'b')], ['1', '2'])
+  })
+
+  test('an item that leaves for a round and comes back the same starts over', () => {
+    const r1 = annotateAndDiff(item('a', 'p1', 'Merge it'), null, 1)
+    const r2 = annotateAndDiff('<p>Nothing waiting.</p>', r1.html, 2)
+    const r3 = annotateAndDiff(item('a', 'p1', 'Merge it'), r2.html, 3)
+    assert.equal(sinceOf(r3.html, 'a'), '3')
+  })
+
+  test('a round published before stamps existed makes every item new', () => {
+    const old = '<div data-widget="decision" data-widget-id="a" data-sid="s-00000001"><button data-option="yes">Yes</button></div>'
+    assert.equal(sinceOf(annotateAndDiff(item('a', 'p1', 'Merge it'), old, 7).html, 'a'), '7')
+  })
+
+  test('a since value arriving in template output is dropped', () => {
+    const forged = item('a', 'p1', 'Merge it').replace('data-item-print', 'data-item-since="1" data-item-print')
+    const r1 = annotateAndDiff(item('a', 'p0', 'Merge it?'), null, 1)
+    assert.equal(sinceOf(annotateAndDiff(forged, r1.html, 4).html, 'a'), '4')
+  })
+
+  test('a reworded item marks its text as modified, not its buttons', () => {
+    const r1 = annotateAndDiff(item('a', 'p1', 'Merge it'), null, 1)
+    const r2 = annotateAndDiff(item('a', 'p2', 'Merge it today'), r1.html, 2)
+    assert.deepEqual(r2.diff.modified, [sidOf(r2.html, 'Merge it today')])
+  })
+})

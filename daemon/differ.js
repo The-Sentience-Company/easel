@@ -155,10 +155,11 @@ export function blankBakedDiagrams(html) {
   return serialize(tree)
 }
 
-// Serialized shape of a node minus data-sid, for attribute-change detection.
+// Serialized shape of a node minus data-sid and the item stamps, for attribute-change detection:
+// a reworded item already marks its changed text, so its buttons are not marked as well.
 function shapeOf(block) {
   const clone = serialize({ nodeName: '#document-fragment', childNodes: [block.node] })
-  return blankBakedDiagrams(clone.replace(/\s*data-sid="[^"]*"/g, ''))
+  return blankBakedDiagrams(clone.replace(/\s*data-(?:sid|item-print|item-since)="[^"]*"/g, ''))
 }
 
 function longestIncreasingSubsequence(indices) {
@@ -375,7 +376,8 @@ function sanitizeAttrs(el, inSvg = false) {
   el.attrs = el.attrs.filter((a) => {
     const name = a.name.toLowerCase()
     if (name.startsWith('on')) return false
-    if (name === 'data-sid') return false // this module owns sid assignment; inbound ones shadow real blocks
+    // This module owns both: an inbound sid shadows a real block, an inbound since claims an age.
+    if (name === 'data-sid' || name === 'data-item-since') return false
     if (URL_ATTRS.has(name) && !safeUrl(a.value)) return false
     // Every funciri-bearing attribute, but not `d`/`aria-*` which cannot fetch.
     // The content test nets any funciri attribute not named in the set.
@@ -437,20 +439,47 @@ function sanitize(node, inSvg = false) {
   node.childNodes = out
 }
 
-// Assigns data-sid to blocks in `html`; diffs against prevHtml when given.
-// Returns { html, diff } — diff null for round 1.
-export function annotateAndDiff(html, prevHtml = null) {
+// Elements a template stamped with data-item-print, the hash of what the reader sees of one item.
+function itemPrints(root) {
+  const found = []
+  ;(function walk(node) {
+    for (const child of node.childNodes ?? []) {
+      if (!isElement(child)) continue
+      if (getAttr(child, 'data-widget-id') && getAttr(child, 'data-item-print')) found.push(child)
+      walk(child)
+    }
+  })(root)
+  return found
+}
+
+// data-item-since is the round an item's print dates from: carried while the print holds from
+// one round to the next, reset to `seq` when it changes or the item was not in the round before.
+function stampItemSince(tree, oldTree, seq) {
+  const before = new Map()
+  for (const el of oldTree ? itemPrints(oldTree) : []) before.set(getAttr(el, 'data-widget-id'), el)
+  for (const el of itemPrints(tree)) {
+    const old = before.get(getAttr(el, 'data-widget-id'))
+    const same = old && getAttr(old, 'data-item-print') === getAttr(el, 'data-item-print')
+    setAttr(el, 'data-item-since', String((same && getAttr(old, 'data-item-since')) || seq))
+  }
+}
+
+// Assigns data-sid to blocks in `html`; diffs against prevHtml when given. `seq` is the round
+// this html is published as. Returns { html, diff } — diff null for round 1.
+export function annotateAndDiff(html, prevHtml = null, seq = 1) {
   const tree = parseFragment(html)
   sanitize(tree)
   const blocks = collectBlocks(tree)
   const taken = new Set()
 
   if (!prevHtml) {
+    stampItemSince(tree, null, seq)
     for (const b of blocks) setAttr(b.node, 'data-sid', freshSid(b, taken))
     return { html: serialize(tree), diff: null }
   }
 
   const oldTree = parseFragment(prevHtml)
+  stampItemSince(tree, oldTree, seq)
   const oldBlocks = collectBlocks(oldTree)
   for (const ob of oldBlocks) if (ob.sid) taken.add(ob.sid)
 

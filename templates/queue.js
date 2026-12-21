@@ -1,6 +1,7 @@
 /* queue template — per-campaign decision queue: open asks with vote widgets,
    parked backlog ideas, review stamps, and open PRs in merge-dependency order. */
 
+import { createHash } from 'node:crypto'
 import { esc, attr, markdown, inline, widget, badge, table, makeIdGuard, requireObject, requireArray, requireString, fail } from './_html.js'
 
 export const name = 'queue'
@@ -11,6 +12,9 @@ const DEFAULT_OPTIONS = ['approve', 'reject', 'discuss']
 const TITLE_MAX_CHARS = 80
 const LABEL_MAX_WORDS = 5
 const BODY_COLLAPSE_CHARS = 400
+
+// Everything the reader sees of one item. An earlier press stays on show only while this holds.
+const printOf = (...shown) => createHash('sha1').update(JSON.stringify(shown)).digest('hex').slice(0, 12)
 
 export function formatAge(ms) {
   const m = Math.floor(ms / 60000)
@@ -105,7 +109,12 @@ function entryCard(e, i, uniqueId) {
     open ? `<p><strong>${inline(e.question)}</strong></p>` : `<p class="sd-muted">${inline(e.question)}</p>`,
     entryBody(e.body),
     open
-      ? widget({ type: 'decision', id: uniqueId(e.id, `queue.entries[${i}].id`), options: e.options ?? DEFAULT_OPTIONS })
+      ? widget({
+          type: 'decision',
+          id: uniqueId(e.id, `queue.entries[${i}].id`),
+          options: e.options ?? DEFAULT_OPTIONS,
+          print: printOf(e.kind, e.pane, e.title, e.read_first, e.question, e.body, e.options, e.context_link, e.filed_at),
+        })
       : '',
     '</div>',
   ].filter(Boolean).join('\n')
@@ -139,7 +148,7 @@ function backlogRows(backlog, uniqueId) {
     const id = requireString(b.id, `${path}.id`)
     const title = requireString(b.title, `${path}.title`)
     const source = requireString(b.source, `${path}.source`)
-    const build = widget({ type: 'decision', id: uniqueId(`backlog-${id}`, `${path}.id`), options: [{ value: 'build', label: 'Build this' }] })
+    const build = widget({ type: 'decision', id: uniqueId(`backlog-${id}`, `${path}.id`), options: [{ value: 'build', label: 'Build this' }], print: printOf(title, source) })
     return [esc(title), esc(source), build]
   })
 }
@@ -154,7 +163,12 @@ function prRows(prs, uniqueId) {
     if (p.pane !== undefined) requireString(p.pane, `${path}.pane`)
     const blocked = p.blocked_by !== undefined && p.blocked_by !== null ? `waits on #${esc(p.blocked_by)}` : '—'
     // `merge` asks the listener to merge; `merged` says the reader already did.
-    const mergeWidget = widget({ type: 'decision', id: uniqueId(`pr-${p.number}`, `${path}.number`), options: [{ value: 'merge', label: 'Merge for me' }, { value: 'merged', label: 'I merged it' }] })
+    const mergeWidget = widget({
+      type: 'decision',
+      id: uniqueId(`pr-${p.number}`, `${path}.number`),
+      options: [{ value: 'merge', label: 'Merge for me' }, { value: 'merged', label: 'I merged it' }],
+      print: printOf(url, title, p.pane, p.blocked_by),
+    })
     return [`<a href="${attr(url)}">#${esc(p.number)}</a>`, esc(title), p.pane ? esc(p.pane) : '—', blocked, mergeWidget]
   })
 }
