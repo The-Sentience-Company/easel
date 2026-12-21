@@ -153,8 +153,9 @@ function prRows(prs, uniqueId) {
     const title = requireString(p.title, `${path}.title`)
     if (p.pane !== undefined) requireString(p.pane, `${path}.pane`)
     const blocked = p.blocked_by !== undefined && p.blocked_by !== null ? `waits on #${esc(p.blocked_by)}` : '—'
-    const merged = widget({ type: 'decision', id: uniqueId(`pr-${p.number}`, `${path}.number`), options: ['merged'] })
-    return [`<a href="${attr(url)}">#${esc(p.number)}</a>`, esc(title), p.pane ? esc(p.pane) : '—', blocked, merged]
+    // `merge` asks the listener to merge; `merged` says the reader already did.
+    const mergeWidget = widget({ type: 'decision', id: uniqueId(`pr-${p.number}`, `${path}.number`), options: [{ value: 'merge', label: 'Merge for me' }, { value: 'merged', label: 'I merged it' }] })
+    return [`<a href="${attr(url)}">#${esc(p.number)}</a>`, esc(title), p.pane ? esc(p.pane) : '—', blocked, mergeWidget]
   })
 }
 
@@ -224,7 +225,7 @@ export function render(data) {
     ? [
         '<section class="sd-section">',
         `<h2>Open PRs, in merge order <span class="sd-count">${prs.length}</span></h2>`,
-        table(['PR', 'Title', 'Pane', 'Waits on', 'Mark merged'], prRows(prs, uniqueId)),
+        table(['PR', 'Title', 'Pane', 'Waits on', 'Merge'], prRows(prs, uniqueId)),
         '</section>',
       ].join('\n')
     : ''
