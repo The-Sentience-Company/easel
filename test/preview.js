@@ -15,10 +15,10 @@ const TEMPLATES = { review: 'review.js', eval: 'eval.js', 'answer-key': 'answer-
    Simulated here so that CSS is reviewable before the daemon exists. */
 function simulateRecorded(body) {
   let done = false
-  return body.replace(/<div data-widget="([^"]*)" data-widget-id="([^"]*)">/, (m, type, id) => {
+  return body.replace(/<div data-widget="([^"]*)" data-widget-id="([^"]*)"((?: data-[\w-]+="[^"]*")*)>/, (m, type, id, rest) => {
     if (done) return m
     done = true
-    return `<div data-widget="${type}" data-widget-id="${id}" class="sf-recorded">`
+    return `<div data-widget="${type}" data-widget-id="${id}"${rest} class="sf-recorded">`
   }).replace(/(<div class="sd-widget-options">[\s\S]*?<\/div>)/, (m) =>
     done ? m.replace('<button type="button"', '<button type="button" aria-pressed="true"') : m)
 }

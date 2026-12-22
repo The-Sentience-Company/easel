@@ -207,7 +207,7 @@ export function badge(label, style, path, title) {
 
 /** Widget markup only — client.js owns behavior. Options are native buttons so
     the annotation layer cannot swallow the click. */
-export function widget({ type, id, prompt, help, options, compact, frame }) {
+export function widget({ type, id, prompt, help, options, compact, frame, print }) {
   requireString(type, 'widget.type')
   requireString(id, 'widget.id')
   if (frame) {
@@ -247,7 +247,7 @@ export function widget({ type, id, prompt, help, options, compact, frame }) {
     : ''
 
   return [
-    `<div data-widget="${attr(type)}" data-widget-id="${attr(id)}"${compact ? ' class="sd-widget-compact"' : ''}>`,
+    `<div data-widget="${attr(type)}" data-widget-id="${attr(id)}"${print ? ` data-item-print="${attr(print)}"` : ''}${compact ? ' class="sd-widget-compact"' : ''}>`,
     frameHtml,
     prompt ? `<div class="sd-widget-prompt">${esc(prompt)}</div>` : '',
     help ? `<div class="sd-widget-help">${markdown(help)}</div>` : '',

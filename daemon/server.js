@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url'
 import { HttpError, readBody } from './body.js'
 import { createStore } from './store.js'
 import { now, DATA_DIR } from './db.js'
-import { anchorForSid, annotateAndDiff, blankBakedDiagrams, extractIslands } from './differ.js'
+import { anchorForSid, annotateAndDiff, blankBakedDiagrams, dropItemStamps, extractIslands } from './differ.js'
 import { markdown } from '../templates/_html.js'
 import { ROUTES } from './routes.js'
 import { readerChecks, sinceLast } from './reader-checks.js'
@@ -459,9 +459,9 @@ function unwatchBoard(key) {
   wipTimers.delete(key)
 }
 
-// Equality vs the last round ignores baked diagram bodies only; hand-authored
+// Equality vs the last round ignores baked diagram bodies and the item stamps; hand-authored
 // svg is content, so a graphic-only edit still publishes.
-const stableHtml = (html) => blankBakedDiagrams(html)
+const stableHtml = (html) => dropItemStamps(blankBakedDiagrams(html))
 
 async function rebuildWip(key) {
   const board = store.board(key)
@@ -476,7 +476,7 @@ async function rebuildWip(key) {
   const last = store.lastRound(key)
   const { html: hostHtml, islands } = extractIslands(rendered.html)
   // Carry sids onto WIP so annotation anchors keep working pre-publish.
-  const { html: sidHtml } = annotateAndDiff(hostHtml, last?.html ?? null)
+  const { html: sidHtml } = annotateAndDiff(hostHtml, last?.html ?? null, (last?.seq ?? 0) + 1)
   // An island-only edit leaves the host html identical — compare payloads too.
   const sameIslands =
     JSON.stringify(islands ?? []) === JSON.stringify(store.roundIslands(key, last?.seq) ?? [])
@@ -855,8 +855,9 @@ async function handlePublish(req, res, match) {
     if (refusal) return json(res, 409, { error: refusal })
   }
   const base = amend ? store.round(board.key, last.seq - 1) : last
+  const seq = amend ? last.seq : (last?.seq ?? 0) + 1
   const { html: hostHtml, islands } = extractIslands(rendered.html)
-  const { html: sidHtml, diff } = annotateAndDiff(hostHtml, base?.html ?? null)
+  const { html: sidHtml, diff } = annotateAndDiff(hostHtml, base?.html ?? null, seq)
   // A round identical to the one before it is a phantom: the picker gains a pill
   // the reader clicks into and finds no diff. Same test the wip path uses.
   const sameIslands =
@@ -873,7 +874,6 @@ async function handlePublish(req, res, match) {
       reader: null,
     })
   }
-  const seq = amend ? last.seq : (last?.seq ?? 0) + 1
   const audit = auditHtml(sidHtml)
   // The author already saw last round's findings; a republish reports only what is new.
   // An amend replaces its round, so the findings it answers are the ones to re-report.

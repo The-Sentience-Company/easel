@@ -748,13 +748,50 @@ function openLinkedPick() {
   if (pick) jumpToPick(pick)
 }
 
+// The clock time for a press sent today, with the day and month in front for an older one.
+function sentAt(iso) {
+  const at = new Date(iso)
+  const time = at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+  if (at.toDateString() === new Date().toDateString()) return time
+  return `${at.toLocaleDateString([], { day: 'numeric', month: 'short' })} ${time}`
+}
+
+// A queue entry still listed waits on the reader, so an earlier press shows only while the entry
+// has not changed since it: data-item-since is the round the entry's words date from.
+function markStandingPresses(d, onScreen) {
+  for (const w of CONTENT.querySelectorAll('[data-widget].sf-prior-answered')) {
+    w.classList.remove('sf-prior-answered')
+    if (!w.classList.contains('sf-recorded')) w.querySelectorAll('[data-option]').forEach((o) => o.removeAttribute('aria-pressed'))
+  }
+  for (const widget of CONTENT.querySelectorAll('[data-widget][data-item-since]:not(.sf-recorded)')) {
+    const since = Number(widget.dataset.itemSince)
+    const presses = d.feedback.filter((i) =>
+      i.kind === 'widget' && i.widgetId === widget.dataset.widgetId && i.round != null && i.round >= since && i.round < onScreen)
+    // A draft is the reader's latest press on the widget: Send leaves none behind.
+    const press = presses.find((i) => i.state === 'draft') ?? presses.at(-1)
+    if (!press) continue
+    for (const opt of widget.querySelectorAll('[data-option]')) {
+      if (opt.dataset.option === press.value) opt.setAttribute('aria-pressed', 'true')
+    }
+    if (press.state === 'draft') {
+      widget.classList.add('sf-recorded')
+      continue
+    }
+    widget.classList.add('sf-prior-answered')
+    const tag = document.createElement('span')
+    tag.className = 'sf-prior'
+    tag.textContent = `sent ${sentAt(press.submittedAt)}`
+    tag.title = 'your press, sent then; this entry has not changed since'
+    widget.querySelector('.sd-widget-options')?.appendChild(tag)
+  }
+}
+
 // A widget answered on an earlier round shows that verdict as a badge, so a
 // cert-style eval never re-fights orientation against an unmarked page.
 function markPriorVerdicts(d) {
   CONTENT.querySelectorAll('.sf-prior').forEach((n) => n.remove())
-  // A queue entry still listed waits on the reader, so an earlier press would read as answered.
-  if (d.board.template === 'queue') return
   const onScreen = state.viewingRound ?? d.currentRound.seq
+  if (d.board.template === 'queue') return markStandingPresses(d, onScreen)
   const prior = new Map()
   for (const item of d.feedback) {
     // An unsent draft is not a verdict; it waits in the Send tray instead.
