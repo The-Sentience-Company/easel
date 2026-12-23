@@ -8,6 +8,8 @@ A ```` ```mermaid ```` fence in any prose field becomes `<pre class="mermaid">so
 
 **Every diagram gets its own timeout** (`options.timeoutMs`, default 20s). The headless render can hang rather than exit, and `execFile`'s timeout kills the process instead of waiting on it. Without the cap one bad diagram stalls a publish indefinitely.
 
+**A semicolon inside a `Note` or arrow text ends the statement.** `Note over O: regex runs here; the 5 matches are appended` parses as two statements and the whole diagram fails with "Parse error on line N" (board d3f17fe2, 2026-11-04). Use a period or comma; the reader checks do not catch it, so grep every fence for `;` outside `classDef` before publishing.
+
 `<br/>` in a label is honoured everywhere: mmdc renders it as a line break, and the excalidraw sketch and whiteboard paths normalize it to a real newline in the parsed label text (excalidraw has no label markup). That normalization lives in `render/diagram-palette.js`, which both paths call.
 
 ## Authoring: colour is meaning
