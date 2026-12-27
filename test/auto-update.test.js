@@ -210,6 +210,10 @@ describe('auto-update.sh: restart_reason', () => {
     assert.equal(reason(null), 'daemon not answering')
   })
 
+  test('another program on the port is not taken for the daemon', () => {
+    assert.equal(reason({ status: 'ok' }), 'daemon not answering')
+  })
+
   test('an uninstalled daemon is left uninstalled', () => {
     assert.equal(reason(null, { installed: false }), '')
   })

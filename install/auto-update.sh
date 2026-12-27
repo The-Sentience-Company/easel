@@ -71,7 +71,11 @@ restart_reason() {
   local health
   health="$(curl -sf --max-time 5 --retry 3 --retry-connrefused "http://127.0.0.1:${EASEL_PORT:-4400}/health" 2>/dev/null)" \
     || { echo "daemon not answering"; return 0; }
-  case "$health" in *'"stale":true'*) echo "daemon runs older code" ;; esac
+  case "$health" in
+    *'"app":"easel"'*'"stale":false'*) ;;
+    *'"app":"easel"'*) echo "daemon runs older code" ;;
+    *) echo "daemon not answering" ;;
+  esac
 }
 
 # The whole unattended policy in one function, printed as a single verdict line
