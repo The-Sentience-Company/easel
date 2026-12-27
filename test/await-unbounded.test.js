@@ -1,9 +1,10 @@
-/* Unbounded await: the CLI re-attaches across 600s server windows and exits
-   only on real feedback, cancel, supersede, or board end. */
+/* Unbounded await: the CLI re-attaches across server windows and exits only
+   on real feedback, cancel, supersede, or board end. */
 
 import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
+import { createServer } from 'node:http'
 import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
@@ -76,9 +77,36 @@ test('window expiry does not wake the agent: the CLI re-attaches and only feedba
   assert.equal(data.items[0].comment, 'real feedback')
 })
 
+/** The window the CLI asks a daemon for: a stub keeps it and cancels the wait. */
+async function windowAsked(...args) {
+  let asked
+  const stub = createServer(async (req, res) => {
+    let body = ''
+    for await (const chunk of req) body += chunk
+    if (req.url.endsWith('/await')) asked = JSON.parse(body).timeoutS
+    res.end('{"items":[],"cancelled":true}')
+  })
+  const port = portFor(import.meta.url, 1)
+  await new Promise((r) => stub.listen(port, '127.0.0.1', r))
+  const child = spawn('node', [join(ROOT, 'cli', 'easel.js'), 'await', 'any', '--agent', 'a', ...args], {
+    env: { ...process.env, EASEL_URL: `http://127.0.0.1:${port}` },
+  })
+  await new Promise((r) => child.on('exit', r))
+  await new Promise((r) => stub.close(r))
+  return asked
+}
+
+test('no window outlasts the 300 s after which Node drops an unanswered request, whatever --timeout-s says', async () => {
+  for (const args of [[], ['--timeout-s', '600'], ['--timeout-s', '3600']]) {
+    const asked = await windowAsked(...args)
+    assert.ok(asked < 300, `easel await ${args.join(' ')} asked for ${asked} s: Node ends that request first, and the CLI backs off while nothing is attached`)
+  }
+  assert.equal(await windowAsked('--timeout-s', '5'), 5, 'a shorter window is kept')
+})
+
 test('explicit cancel ends the wait', async () => {
   // A wide window so the cancel lands while the waiter is attached (the
-  // between-windows gap is milliseconds at the production 600s window).
+  // between-windows gap is milliseconds at the production 240s window).
   const run = await cliAwait(['--agent', 'unbounded-2', '--timeout-s', '30'])
   await sleep(1500)
   await api('POST', `/api/b/${key}/cancel-waiting`, {})

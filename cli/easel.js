@@ -19,6 +19,9 @@ const amendHint = (key) =>
 
 const BASE = process.env.EASEL_URL || 'http://127.0.0.1:4400'
 
+// Node's fetch drops a request that has had no answer for 300 s, so an await window ends before that.
+const MAX_WINDOW_S = 240
+
 const TEMPLATE_RULES = {
   queue:
     'a queue card is: one question on one line · options as buttons, each with a one-line basis, one recommended\n' +
@@ -59,6 +62,9 @@ const USAGE = `usage:
   easel open --template <review|eval|compare|replay|gallery|rulings|page|queue> --data <file.json> [--title T] [--json]
   easel publish <key> [--note "..."] [--amend] [--json]
   easel await <key> [--agent ID] [--cursor N] [--ack M] [--timeout-s T] [--json]
+      Waits until feedback arrives, the wait is cancelled or the board ends, however long that takes.
+      Leave --timeout-s out: it does not end the wait. It is how many seconds one request to the
+      daemon stays open before the next one starts, 240 by default and at most.
   easel feedback <key> [--since N] [--json]
   easel reply <key> <message> [--agent ID] [--json]
   easel status [<key>] [--json]
@@ -223,10 +229,11 @@ const commands = {
     if (!agent) fail('no agent id: pass --agent or set CLAUDE_SESSION_ID')
     // --timeout-s sizes the server long-poll window only; it never bounds the
     // total wait. The loop below re-attaches until something real happens.
-    const timeoutS = values['timeout-s'] ? Number(values['timeout-s']) : 600
-    if (!Number.isFinite(timeoutS) || timeoutS <= 0 || timeoutS > 3600) {
+    const asked = values['timeout-s'] ? Number(values['timeout-s']) : MAX_WINDOW_S
+    if (!Number.isFinite(asked) || asked <= 0 || asked > 3600) {
       fail(`bad --timeout-s value: ${values['timeout-s']} (window seconds, 1..3600)`)
     }
+    const timeoutS = Math.min(asked, MAX_WINDOW_S)
     // Before the block, not inside the loop — a re-attach must stay silent.
     await warnServingTree(values.json)
     const body = { agent, timeoutS }
@@ -393,7 +400,7 @@ if (!cmd || cmd === 'help' || cmd === '--help') {
 const handler = commands[cmd]
 if (!handler) fail(`unknown command: ${cmd}\n${USAGE}`)
 if (rest.includes('--help') || rest.includes('-h')) {
-  console.log(USAGE.split('\n').filter((line) => line.startsWith(`  easel ${cmd}`)).join('\n'))
+  console.log(USAGE.split(/\n(?=  easel )/).filter((entry) => entry.startsWith(`  easel ${cmd}`)).join('\n'))
   process.exit(0)
 }
 await handler()
