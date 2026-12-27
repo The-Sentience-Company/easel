@@ -123,11 +123,24 @@ describe('auto-update.sh: plan_update', () => {
     return { box, origin, clone, seed, git }
   }
 
-  const plan = (root) => runBash(`ROOT=${JSON.stringify(root)}\n${fn}\nplan_update`).trim()
+  const plan = (root, { stale = false } = {}) =>
+    runBash(`ROOT=${JSON.stringify(root)}\ndaemon_stale() { ${stale}; }\n${fn}\nplan_update`).trim()
 
   test('a current checkout is left alone', () => {
     const { clone } = scratch()
     assert.match(plan(clone), /^current [0-9a-f]+$/)
+  })
+
+  /* A pull by hand moves the checkout but not the running daemon. */
+  test('a current checkout under a daemon still running older code plans a restart', () => {
+    const { clone } = scratch()
+    assert.match(plan(clone, { stale: true }), /^restart [0-9a-f]+$/)
+  })
+
+  test('a stale daemon never overrides a skip', () => {
+    const { clone } = scratch()
+    writeFileSync(join(clone, 'a'), 'dirty\n')
+    assert.equal(plan(clone, { stale: true }), 'skip: working tree dirty')
   })
 
   test('a checkout behind origin plans an update', () => {
@@ -175,6 +188,49 @@ describe('auto-update.sh: plan_update', () => {
     const { clone, origin } = scratch()
     execFileSync('rm', ['-rf', origin])
     assert.equal(plan(clone), 'skip: fetch failed')
+  })
+})
+
+describe('auto-update.sh: daemon_stale', () => {
+  const stale = (health) => {
+    const box = mkdtempSync(join(tmpdir(), 'easel-stale-'))
+    writeFileSync(join(box, 'curl'), health === null ? '#!/bin/sh\nexit 7\n' : `#!/bin/sh\necho '${JSON.stringify(health)}'\n`, { mode: 0o755 })
+    return runBash(`PATH=${JSON.stringify(box)}:$PATH\n${extract('daemon_stale')}\ndaemon_stale && echo yes || echo no`).trim()
+  }
+
+  test('reads the daemon\'s own verdict', () => {
+    assert.equal(stale({ ok: true, app: 'easel', stale: true }), 'yes')
+    assert.equal(stale({ ok: true, app: 'easel', stale: false }), 'no')
+  })
+
+  test('a daemon that does not answer is not called stale', () => {
+    assert.equal(stale(null), 'no')
+  })
+})
+
+/* Runs the real --run path against stubs, so a plan nobody acts on fails here. */
+describe('auto-update.sh: run', () => {
+  const run = (verdict) => {
+    const box = mkdtempSync(join(tmpdir(), 'easel-run-'))
+    mkdirSync(join(box, 'install'))
+    execFileSync('git', ['init', '-q', box])
+    writeFileSync(join(box, 'install', 'update.sh'), `touch ${JSON.stringify(join(box, 'updated'))}\n`)
+    writeFileSync(join(box, 'install', 'easeld-launcher.sh'), 'resolve_node() {\n  command -v node\n}\n')
+    runBash(`
+      ROOT=${JSON.stringify(box)} STATE_DIR=${JSON.stringify(box)} LOG=${JSON.stringify(join(box, 'log'))}
+      stamp() { echo now; }
+      plan_update() { echo ${JSON.stringify(verdict)}; }
+      ${extract('run')}
+      run
+    `)
+    return existsSync(join(box, 'updated'))
+  }
+
+  test('acts on update and restart, and on nothing else', () => {
+    assert.equal(run('update aaa bbb'), true)
+    assert.equal(run('restart aaa'), true)
+    assert.equal(run('current aaa'), false)
+    assert.equal(run('skip: working tree dirty'), false)
   })
 })
 

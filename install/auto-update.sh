@@ -63,6 +63,11 @@ autoupdate_status() {
   fi
 }
 
+# True when the daemon answers and says it runs older code than the checkout holds.
+daemon_stale() {
+  curl -sf --max-time 5 "http://127.0.0.1:${EASEL_PORT:-4400}/health" 2>/dev/null | grep -q '"stale":true'
+}
+
 # The whole unattended policy in one function, printed as a single verdict line
 # so --run can act on it and tests can assert it without touching launchd.
 plan_update() {
@@ -82,7 +87,11 @@ plan_update() {
     || { echo "skip: upstream is $upstream_ref, not origin/$default"; return; }
   upstream="$(git rev-parse '@{u}' 2>/dev/null)" || { echo "skip: no upstream"; return; }
   head="$(git rev-parse HEAD)"
-  [ "$head" != "$upstream" ] || { echo "current $(git rev-parse --short HEAD)"; return; }
+  if [ "$head" = "$upstream" ]; then
+    # A pull by hand moves the checkout without restarting the daemon.
+    if daemon_stale; then echo "restart $(git rev-parse --short HEAD)"; else echo "current $(git rev-parse --short HEAD)"; fi
+    return
+  fi
   git merge-base --is-ancestor HEAD "$upstream" || { echo "skip: history diverged"; return; }
   echo "update $(git rev-parse --short HEAD) $(git rev-parse --short "$upstream")"
 }
@@ -95,6 +104,9 @@ run() {
   v="$(/usr/libexec/PlistBuddy -c 'Print :EnvironmentVariables:EASEL_NODE' \
     "$HOME/Library/LaunchAgents/com.sentience.easeld.plist" 2>/dev/null || true)"
   [ -n "$v" ] && export EASEL_NODE="${EASEL_NODE:-$v}"
+  v="$(/usr/libexec/PlistBuddy -c 'Print :EnvironmentVariables:EASEL_PORT' \
+    "$HOME/Library/LaunchAgents/com.sentience.easeld.plist" 2>/dev/null || true)"
+  [ -n "$v" ] && export EASEL_PORT="${EASEL_PORT:-$v}"
   # The launcher owns node resolution; lift it so npm/node under launchd are
   # the same ones the daemon itself would run.
   eval "$(sed -n '/^resolve_node() {/,/^}/p' "$ROOT/install/easeld-launcher.sh")"
@@ -106,7 +118,7 @@ run() {
   fi
   plan="$(plan_update)"
   echo "$plan"
-  case "$plan" in update\ *) ;; *) exit 0 ;; esac
+  case "$plan" in update\ *|restart\ *) ;; *) exit 0 ;; esac
   # The incoming commits, logged before they land — the log is the audit trail.
   git -C "$ROOT" log --oneline 'HEAD..@{u}' | sed 's/^/  + /'
   local before rc=0; before="$(cut -d' ' -f2 <<<"$plan")"
