@@ -9,6 +9,7 @@ STATE_DIR="${EASEL_DATA_DIR:-$HOME/.easel}"
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
 TEMPLATE="$ROOT/install/$LABEL.plist.template"
 LOG="$STATE_DIR/auto-update.log"
+DAEMON_PLIST="$HOME/Library/LaunchAgents/com.sentience.easeld.plist"
 # The marker means "asked and declined" — its absence is what tells an agent
 # the user has never chosen, so it must survive --disable and uninstall.
 OPTOUT="$STATE_DIR/auto-update.off"
@@ -63,9 +64,14 @@ autoupdate_status() {
   fi
 }
 
-# True when the daemon answers and says it runs older code than the checkout holds.
-daemon_stale() {
-  curl -sf --max-time 5 "http://127.0.0.1:${EASEL_PORT:-4400}/health" 2>/dev/null | grep -q '"stale":true'
+# Prints why the installed daemon needs a restart, or nothing when it is running
+# the checkout's code. No plist means no daemon was asked for.
+restart_reason() {
+  [ -f "$DAEMON_PLIST" ] || return 0
+  local health
+  health="$(curl -sf --max-time 5 --retry 3 --retry-connrefused "http://127.0.0.1:${EASEL_PORT:-4400}/health" 2>/dev/null)" \
+    || { echo "daemon not answering"; return 0; }
+  case "$health" in *'"stale":true'*) echo "daemon runs older code" ;; esac
 }
 
 # The whole unattended policy in one function, printed as a single verdict line
@@ -89,7 +95,8 @@ plan_update() {
   head="$(git rev-parse HEAD)"
   if [ "$head" = "$upstream" ]; then
     # A pull by hand moves the checkout without restarting the daemon.
-    if daemon_stale; then echo "restart $(git rev-parse --short HEAD)"; else echo "current $(git rev-parse --short HEAD)"; fi
+    local reason; reason="$(restart_reason)"
+    if [ -n "$reason" ]; then echo "restart $(git rev-parse --short HEAD) $reason"; else echo "current $(git rev-parse --short HEAD)"; fi
     return
   fi
   git merge-base --is-ancestor HEAD "$upstream" || { echo "skip: history diverged"; return; }
@@ -100,13 +107,12 @@ run() {
   mkdir -p "$STATE_DIR"
   exec >>"$LOG" 2>&1
   echo "== $(stamp)"
-  # Honor an installed node pin the same way update.sh does.
-  v="$(/usr/libexec/PlistBuddy -c 'Print :EnvironmentVariables:EASEL_NODE' \
-    "$HOME/Library/LaunchAgents/com.sentience.easeld.plist" 2>/dev/null || true)"
-  [ -n "$v" ] && export EASEL_NODE="${EASEL_NODE:-$v}"
-  v="$(/usr/libexec/PlistBuddy -c 'Print :EnvironmentVariables:EASEL_PORT' \
-    "$HOME/Library/LaunchAgents/com.sentience.easeld.plist" 2>/dev/null || true)"
-  [ -n "$v" ] && export EASEL_PORT="${EASEL_PORT:-$v}"
+  # Honor the installed daemon's node pin and port the same way update.sh does.
+  local name v
+  for name in EASEL_NODE EASEL_PORT; do
+    v="$(/usr/libexec/PlistBuddy -c "Print :EnvironmentVariables:$name" "$DAEMON_PLIST" 2>/dev/null || true)"
+    if [ -n "$v" ] && [ -z "${!name:-}" ]; then export "$name=$v"; fi
+  done
   # The launcher owns node resolution; lift it so npm/node under launchd are
   # the same ones the daemon itself would run.
   eval "$(sed -n '/^resolve_node() {/,/^}/p' "$ROOT/install/easeld-launcher.sh")"
@@ -126,6 +132,11 @@ run() {
   # logged either way — update.sh pulls again and origin may have moved past the plan.
   bash "$ROOT/install/update.sh" || rc=$?
   echo "landed:"; git -C "$ROOT" log --oneline "$before..HEAD" | sed 's/^/  = /'
+  # install.sh accepts any healthy answer on the port, including an older process.
+  if [ "$rc" -eq 0 ]; then
+    local reason; reason="$(restart_reason)"
+    [ -z "$reason" ] || { echo "restart did not take: $reason"; rc=1; }
+  fi
   [ "$rc" -eq 0 ] || { echo "== failed rc=$rc $(stamp)"; exit "$rc"; }
   echo "== done $(stamp)"
 }

@@ -123,8 +123,8 @@ describe('auto-update.sh: plan_update', () => {
     return { box, origin, clone, seed, git }
   }
 
-  const plan = (root, { stale = false } = {}) =>
-    runBash(`ROOT=${JSON.stringify(root)}\ndaemon_stale() { ${stale}; }\n${fn}\nplan_update`).trim()
+  const plan = (root, { reason = '' } = {}) =>
+    runBash(`ROOT=${JSON.stringify(root)}\nrestart_reason() { echo ${JSON.stringify(reason)}; }\n${fn}\nplan_update`).trim()
 
   test('a current checkout is left alone', () => {
     const { clone } = scratch()
@@ -134,13 +134,13 @@ describe('auto-update.sh: plan_update', () => {
   /* A pull by hand moves the checkout but not the running daemon. */
   test('a current checkout under a daemon still running older code plans a restart', () => {
     const { clone } = scratch()
-    assert.match(plan(clone, { stale: true }), /^restart [0-9a-f]+$/)
+    assert.match(plan(clone, { reason: 'daemon runs older code' }), /^restart [0-9a-f]+ daemon runs older code$/)
   })
 
-  test('a stale daemon never overrides a skip', () => {
+  test('a daemon that needs a restart never overrides a skip', () => {
     const { clone } = scratch()
     writeFileSync(join(clone, 'a'), 'dirty\n')
-    assert.equal(plan(clone, { stale: true }), 'skip: working tree dirty')
+    assert.equal(plan(clone, { reason: 'daemon runs older code' }), 'skip: working tree dirty')
   })
 
   test('a checkout behind origin plans an update', () => {
@@ -191,46 +191,66 @@ describe('auto-update.sh: plan_update', () => {
   })
 })
 
-describe('auto-update.sh: daemon_stale', () => {
-  const stale = (health) => {
+describe('auto-update.sh: restart_reason', () => {
+  const reason = (health, { installed = true } = {}) => {
     const box = mkdtempSync(join(tmpdir(), 'easel-stale-'))
+    const plist = join(box, 'easeld.plist')
+    if (installed) writeFileSync(plist, '')
     writeFileSync(join(box, 'curl'), health === null ? '#!/bin/sh\nexit 7\n' : `#!/bin/sh\necho '${JSON.stringify(health)}'\n`, { mode: 0o755 })
-    return runBash(`PATH=${JSON.stringify(box)}:$PATH\n${extract('daemon_stale')}\ndaemon_stale && echo yes || echo no`).trim()
+    return runBash(`set -euo pipefail\nPATH=${JSON.stringify(box)}:$PATH\nDAEMON_PLIST=${JSON.stringify(plist)}\n${extract('restart_reason')}\nrestart_reason`).trim()
   }
 
-  test('reads the daemon\'s own verdict', () => {
-    assert.equal(stale({ ok: true, app: 'easel', stale: true }), 'yes')
-    assert.equal(stale({ ok: true, app: 'easel', stale: false }), 'no')
+  test('a daemon on the checkout\'s code needs none; one on older code does', () => {
+    assert.equal(reason({ ok: true, app: 'easel', stale: false }), '')
+    assert.equal(reason({ ok: true, app: 'easel', stale: true }), 'daemon runs older code')
   })
 
-  test('a daemon that does not answer is not called stale', () => {
-    assert.equal(stale(null), 'no')
+  /* A restart that failed leaves no daemon; reading that as current would never retry it. */
+  test('an installed daemon that does not answer is not read as current', () => {
+    assert.equal(reason(null), 'daemon not answering')
+  })
+
+  test('an uninstalled daemon is left uninstalled', () => {
+    assert.equal(reason(null, { installed: false }), '')
   })
 })
 
 /* Runs the real --run path against stubs, so a plan nobody acts on fails here. */
 describe('auto-update.sh: run', () => {
-  const run = (verdict) => {
+  const run = (verdict, { after = '' } = {}) => {
     const box = mkdtempSync(join(tmpdir(), 'easel-run-'))
     mkdirSync(join(box, 'install'))
     execFileSync('git', ['init', '-q', box])
     writeFileSync(join(box, 'install', 'update.sh'), `touch ${JSON.stringify(join(box, 'updated'))}\n`)
     writeFileSync(join(box, 'install', 'easeld-launcher.sh'), 'resolve_node() {\n  command -v node\n}\n')
-    runBash(`
-      ROOT=${JSON.stringify(box)} STATE_DIR=${JSON.stringify(box)} LOG=${JSON.stringify(join(box, 'log'))}
-      stamp() { echo now; }
-      plan_update() { echo ${JSON.stringify(verdict)}; }
-      ${extract('run')}
-      run
-    `)
-    return existsSync(join(box, 'updated'))
+    let code = 0
+    try {
+      runBash(`
+        ROOT=${JSON.stringify(box)} STATE_DIR=${JSON.stringify(box)} LOG=${JSON.stringify(join(box, 'log'))}
+        DAEMON_PLIST=${JSON.stringify(join(box, 'none.plist'))}
+        stamp() { echo now; }
+        plan_update() { echo ${JSON.stringify(verdict)}; }
+        restart_reason() { echo ${JSON.stringify(after)}; }
+        ${extract('run')}
+        run
+      `)
+    } catch (e) { code = e.status }
+    return { updated: existsSync(join(box, 'updated')), code, log: readFileSync(join(box, 'log'), 'utf8') }
   }
 
   test('acts on update and restart, and on nothing else', () => {
-    assert.equal(run('update aaa bbb'), true)
-    assert.equal(run('restart aaa'), true)
-    assert.equal(run('current aaa'), false)
-    assert.equal(run('skip: working tree dirty'), false)
+    assert.equal(run('update aaa bbb').updated, true)
+    assert.equal(run('restart aaa daemon runs older code').updated, true)
+    assert.equal(run('current aaa').updated, false)
+    assert.equal(run('skip: working tree dirty').updated, false)
+  })
+
+  test('a daemon still behind after the restart is logged as a failure, not as done', () => {
+    const failed = run('restart aaa daemon runs older code', { after: 'daemon runs older code' })
+    assert.equal(failed.code, 1)
+    assert.match(failed.log, /restart did not take: daemon runs older code/)
+    assert.doesNotMatch(failed.log, /== done/)
+    assert.match(run('restart aaa daemon runs older code').log, /== done/)
   })
 })
 
