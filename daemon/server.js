@@ -617,6 +617,7 @@ html[data-theme$="light"]{color-scheme:light}html[data-theme$="dark"]{color-sche
 .dot.lost{background:#f85149}
 @keyframes pulse{50%{opacity:.35}}
 .name{font-weight:500;color:inherit;text-decoration:none}.name:hover{text-decoration:underline}
+.name.queue{color:#0969da}html[data-theme$="dark"] .name.queue{color:#58a6ff}
 .badge{font-size:10px;font-weight:600;letter-spacing:.02em;padding:2px 7px;border-radius:99px;background:color-mix(in srgb,#e3a008 18%,Canvas);color:#b45309;flex:none}
 html[data-theme$="dark"] .badge{color:#fbbf24}
 .badge.lost{background:color-mix(in srgb,#f85149 18%,Canvas);color:#b62324}
@@ -661,7 +662,7 @@ function render(d) {
     const dot = document.createElement('span')
     dot.className = 'dot ' + state
     const name = document.createElement('a')
-    name.className = 'name'
+    name.className = s.template === 'queue' ? 'name queue' : 'name'
     name.href = '/b/' + encodeURIComponent(s.key)
     name.textContent = s.title || basename(s.file) || s.key
     row.append(dot, name)
