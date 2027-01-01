@@ -23,6 +23,12 @@ for (const cmd of ['open', 'publish', 'await', 'feedback', 'reply', 'status', 'e
   })
 }
 
+test('easel await --help says that no flag limits the wait, and shows no other command', () => {
+  const { stdout } = run('await', '--help')
+  assert.match(stdout, /--timeout-s out: it does not end the wait/)
+  assert.doesNotMatch(stdout, /easel feedback/)
+})
+
 test('-h works the same as --help, after other arguments too', () => {
   const r = run('publish', 'abc123', '-h')
   assert.equal(r.status, 0, r.stderr)

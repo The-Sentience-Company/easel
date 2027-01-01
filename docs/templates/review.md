@@ -67,7 +67,7 @@ easel open --template review --data plan.json --title "Retry budget"
 }
 ```
 
-At least one of `sections`, `decisions`, or `votes` must be present. `id` values must be unique across decisions *and* votes on the board — inline and top-level alike — a collision throws, because two widgets sharing an id would record to the same key.
+At least one of `sections`, `decisions`, or `votes` must be present. `id` values must be unique across decisions *and* votes on the board — inline and top-level alike — a collision throws, because two widgets sharing an id would record to the same key. On a later round, give a question that needs a new answer a new `id`: under the old one the page shows the earlier click as its answer, so the reader passes over it.
 
 **Placement rule: put each decision inside the section that motivates it** (`sections[].decisions`), so the reader answers with the relevant context directly above — never make them scroll back up from a pile at the bottom. Top-level `decisions`/`votes` render in a trailing "Decisions"/"Votes" section; reserve those for calls that genuinely span the whole board (final approve, overall verdict). A board whose every decision sits at the bottom is almost always mis-authored. Inside the section means beside the widget: the evidence a call rests on goes in that decision's `detail` (a table works there too), not in a body table the widget sits below. A set judged entirely case by case can instead be a `rulings` board, which gives every case its own vote.
 
