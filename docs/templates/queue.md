@@ -10,6 +10,8 @@ easel open --template queue --data queue-<campaign>.json --title "Decision queue
 
 The board is orchestrator-owned: one writer edits the data file and republishes; executors never touch it. Run each drafted entry through `queue-lint` (installed next to the `easel` CLI) before filing — a context-free cheap model flags shorthand the reader could not decode. `queue-lint` shells out to the `claude` CLI, so it needs Claude Code installed; without it it exits 2 immediately naming what is missing, rather than failing per entry.
 
+Keep the entries about one subject next to each other and begin each `title` with that subject, because the board shows entries in the order of the array and the reader answers related questions together.
+
 ## Input schema
 
 ```jsonc
